@@ -33,3 +33,12 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
 - **Open issues:** none.
 - **Usage:** not limited.
 - **Exact next step:** Phase 2, `internal/config`.
+
+### 2026-11-30 — Phase 2: config, state store and demo steps — session 1
+- **Done:** `internal/config` with `Load`, `Parse`, `Validate`, `Detect` and `Render` (`6122f7d`); `internal/state` with the SPEC §4.6 types, the atomic store, brief and error limits, delivered markers and `Sanitize` (`46b4fce`); `init`, `status` and `brief`, plus `gitx.DetectBase` and `testutil.Golden` (`91b9df4`); the scripted demo steps and the hidden `demo step` command (`e63a349`); ADR 0003 (`84ca910`).
+- **Verification:** `go test ./internal/config ./internal/state ./internal/cli ./internal/demo -race -count=1`: `ok` for all four. `demo step setup` then `sh check.sh` prints `all scripts ran`. `init` in a temp repo with `go.mod` prints `wrote .crosscheck.toml (detected: go)`.
+- **Decisions and why:** unknown keys in `.crosscheck.toml` are errors (exit 2), so a typo such as `lane = 2` isn't silently ignored. Validation reports every problem at once. The state file is indented JSON with empty lists written as `[]`. `status --worktree` lists that agent's cells instead of a half-empty matrix. `brief` without a brief exits 1 in text mode; `--json` always exits 0 with `found`. The `-update` flag lives in `testutil`, and every test package links it, so `go test ./... -update` works everywhere. The demo repo also sets `commit.gpgSign=false` and an empty `core.hooksPath`, so a developer's global signing or hooks can't break it.
+- **Deviations from the spec:** `gitx.DetectBase` (a small gitx addition) landed in Phase 2, because `init` needs base detection. AC "invalid duration exits 2" is proved by `TestConfigErrorExits2` (the CLI's error mapping); the first command that loads the config is `watch` in Phase 4.
+- **Open issues:** none.
+- **Usage:** not limited.
+- **Exact next step:** Phase 3, `internal/lane`.
