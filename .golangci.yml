@@ -1,0 +1,20 @@
+version: "2"
+linters:
+  default: standard
+  enable:
+    - errorlint
+    - gocritic
+    - gosec
+    - misspell
+    - noctx
+    - unconvert
+    - unparam
+  settings:
+    gosec:
+      excludes:
+        - G204 # Crosscheck runs git and the user's configured check command on purpose.
+        - G304 # File paths come from the repository layout or the user's own config.
+formatters:
+  enable:
+    - gofumpt
+    - goimports
