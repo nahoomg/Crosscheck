@@ -225,3 +225,22 @@ func TestLandKeyConfirmsAndLands(t *testing.T) {
 		t.Fatal("the result isn't in the footer")
 	}
 }
+
+func TestNarrationAndSelection(t *testing.T) {
+	m := New(context.Background(), newFakeEngine(), Options{})
+	st := specState()
+	st.Briefs = []state.Brief{{Seq: 1, Worktree: "bbbbbbbb", Text: "Crosscheck: the brief for feat-b"}}
+	next, _ := m.Update(stateMsg(st))
+	next, _ = next.Update(narrateMsg("Merged, they fail."))
+	next, _ = next.Update(selectMsg{row: "feat-b", col: "feat-a"})
+	m = next.(Model)
+	view := m.View().Content
+	if m.ui.row != 1 || m.ui.col != 0 || !strings.Contains(view, "Merged, they fail.") || !strings.Contains(view, "Crosscheck: the brief for feat-b") {
+		t.Fatalf("selection (%d,%d), view:\n%s", m.ui.row, m.ui.col, view)
+	}
+	// Any key returns the detail panel to the cell's own details.
+	m, _ = press(t, m, letter('l'))
+	if strings.Contains(m.View().Content, "the brief for feat-b") {
+		t.Fatal("the brief stayed after a key press")
+	}
+}
