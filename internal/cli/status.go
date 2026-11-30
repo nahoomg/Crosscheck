@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/natnex/crosscheck/internal/state"
+	"github.com/nahoomg/crosscheck/internal/state"
 )
 
 func runStatus(ctx context.Context, e *env, args []string) int {

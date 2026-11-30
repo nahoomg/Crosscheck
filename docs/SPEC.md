@@ -902,13 +902,13 @@ Two follow-ups:
 **Release binary (one step):**
 
 ```bash
-mkdir -p ~/.local/bin && curl -fsSL https://github.com/natnex/crosscheck/releases/latest/download/crosscheck_linux_amd64.tar.gz | tar -xz -C ~/.local/bin crosscheck
+mkdir -p ~/.local/bin && curl -fsSL https://github.com/nahoomg/crosscheck/releases/latest/download/crosscheck_linux_amd64.tar.gz | tar -xz -C ~/.local/bin crosscheck
 ```
 
 **With a Go toolchain:**
 
 ```bash
-go install github.com/natnex/crosscheck/cmd/crosscheck@latest
+go install github.com/nahoomg/crosscheck/cmd/crosscheck@latest
 ```
 
 **Then:**
@@ -919,11 +919,11 @@ crosscheck demo
 
 **Homebrew:** not in v1 (§11). A tap stays on the stretch list (§3.2).
 
-The GitHub owner is `natnex` (§11).
+The GitHub owner is `nahoomg` (§11).
 
 ## 11. Decisions (resolved 2026-11-30)
 1. **Product name:** `crosscheck`. Whether the name is free on GitHub is checked when the repo is created (see 2).
-2. **GitHub owner and visibility:** owner `natnex`, module path `github.com/natnex/crosscheck`, and the repo will be public. The human chose to build locally first. Creating the repo, opening PRs, running CI and protecting main wait until the human asks. Until then, each phase branch is merged into local main with `git merge --no-ff`, which matches GitHub's **Create a merge commit**.
+2. **GitHub owner and visibility:** owner `nahoomg`, module path `github.com/nahoomg/crosscheck`, and the repo will be public. The human chose to build locally first. Creating the repo, opening PRs, running CI and protecting main wait until the human asks. Until then, each phase branch is merged into local main with `git merge --no-ff`, which matches GitHub's **Create a merge commit**.
 3. **Homebrew tap:** not in v1.
 4. **Default lanes:** `lanes = 1`, so concurrent checks never fight over ports or caches. Users opt in to more.
 

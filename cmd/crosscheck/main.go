@@ -9,7 +9,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/natnex/crosscheck/internal/cli"
+	"github.com/nahoomg/crosscheck/internal/cli"
 )
 
 // Set by the release build with -ldflags.

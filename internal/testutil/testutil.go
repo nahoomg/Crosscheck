@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/natnex/crosscheck/internal/gitx"
+	"github.com/nahoomg/crosscheck/internal/gitx"
 )
 
 // update makes Golden rewrite golden files: go test ./... -update. Every

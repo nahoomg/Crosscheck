@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/natnex/crosscheck/internal/gitx"
-	"github.com/natnex/crosscheck/internal/testutil"
+	"github.com/nahoomg/crosscheck/internal/gitx"
+	"github.com/nahoomg/crosscheck/internal/testutil"
 )
 
 func worktree(t testing.TB, r *gitx.Repo, path string) gitx.Worktree {
