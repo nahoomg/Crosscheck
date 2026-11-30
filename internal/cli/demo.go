@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/natnex/crosscheck/internal/demo"
+	"github.com/nahoomg/crosscheck/internal/demo"
 )
 
 func runDemo(ctx context.Context, e *env, args []string) int {

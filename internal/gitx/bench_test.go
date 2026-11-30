@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/natnex/crosscheck/internal/gitx"
-	"github.com/natnex/crosscheck/internal/testutil"
+	"github.com/nahoomg/crosscheck/internal/gitx"
+	"github.com/nahoomg/crosscheck/internal/testutil"
 )
 
 // bigRepo returns a repository with 5,000 committed files in 50 directories,

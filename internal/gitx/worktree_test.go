@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/natnex/crosscheck/internal/gitx"
-	"github.com/natnex/crosscheck/internal/testutil"
+	"github.com/nahoomg/crosscheck/internal/gitx"
+	"github.com/nahoomg/crosscheck/internal/testutil"
 )
 
 func TestMain(m *testing.M) { testutil.Main(m) }

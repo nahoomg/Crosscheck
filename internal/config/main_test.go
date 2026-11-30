@@ -3,7 +3,7 @@ package config
 import (
 	"testing"
 
-	"github.com/natnex/crosscheck/internal/testutil"
+	"github.com/nahoomg/crosscheck/internal/testutil"
 )
 
 // TestMain links testutil, which defines the -update flag that

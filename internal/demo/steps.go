@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/natnex/crosscheck/internal/gitx"
+	"github.com/nahoomg/crosscheck/internal/gitx"
 )
 
 // ErrUnknownStep means a step name isn't one of StepList.
