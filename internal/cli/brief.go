@@ -24,7 +24,7 @@ func runBrief(ctx context.Context, e *env, args []string) int {
 	if len(pos) > 0 || *wtPath == "" {
 		return usageError(e, flags, "brief needs --worktree PATH and no other arguments")
 	}
-	st, missing, err := e.readState(ctx)
+	st, _, missing, err := e.readState(ctx)
 	if err != nil {
 		return e.fail(err)
 	}
