@@ -133,3 +133,43 @@ func TestChangedFilesAndLogSubjects(t *testing.T) {
 		t.Fatalf("first-parent subjects %q, %v", fp, err)
 	}
 }
+
+func TestMergeCommitAndFastForward(t *testing.T) {
+	repo := testutil.NewRepo(t)
+	a := testutil.AddWorktree(t, repo, "feat-a")
+	testutil.WriteFile(t, a, "a.txt", "a\n")
+	tip := testutil.Commit(t, a, "a")
+	r := open(t, repo.Dir)
+	ctx := context.Background()
+	base := testutil.Git(t, repo.Dir, "rev-parse", "main")
+	res, err := r.MergeTree(ctx, base, tip)
+	if err != nil || !res.Clean {
+		t.Fatalf("merge: %+v, %v", res, err)
+	}
+	merge, err := r.MergeCommit(ctx, res.Tree, []string{base, tip}, "Merge branch 'feat-a' (crosscheck land)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := testutil.Git(t, repo.Dir, "log", "-1", "--format=%P|%an|%s", merge); got != base+" "+tip+"|Crosscheck Test|Merge branch 'feat-a' (crosscheck land)" {
+		t.Fatalf("merge commit %q", got)
+	}
+	if err := r.FastForward(ctx, repo.Dir, merge); err != nil {
+		t.Fatal(err)
+	}
+	if head := testutil.Git(t, repo.Dir, "rev-parse", "HEAD"); head != merge {
+		t.Fatalf("main at %s, want %s", head, merge)
+	}
+	if got := testutil.Git(t, repo.Dir, "status", "--porcelain"); got != "" {
+		t.Fatalf("fast-forward left changes: %q", got)
+	}
+	// main moved on: the old merge is no longer a fast-forward.
+	testutil.WriteFile(t, repo.Dir, "b.txt", "b\n")
+	testutil.Commit(t, repo.Dir, "b")
+	other, err := r.MergeCommit(ctx, res.Tree, []string{base, tip}, "stale merge")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.FastForward(ctx, repo.Dir, other); !errors.Is(err, gitx.ErrNotFastForward) {
+		t.Fatalf("err = %v, want ErrNotFastForward", err)
+	}
+}

@@ -87,3 +87,12 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
 - **Open issues:** none.
 - **Usage:** not limited.
 - **Exact next step:** Phase 8, `Engine.Land`.
+
+### 2026-11-30 — Phase 8: land — session 1
+- **Done:** `Engine.Land` with the land lock, target resolution, dirty refusals, notes, the checked merge, the compare-and-swap or fast-forward, one retry and `--dry-run`, plus gitx `MergeCommit` and `FastForward` (`32dbed3`); `crosscheck land` (`a59627d`); the TUI's `L` key with confirmation (`c142f54`); ADR 0005 (`68dc251`); the changelog (`b993fa9`).
+- **Verification:** `go test ./internal/engine -race -count=1 -run 'AC5|Land' -v`: all 12 tests pass. SPEC §12.3 steps 1–8 on the built binary all match their expected output: one failing cell at step 3, the brief once at step 4, the note then `landed feat-a into main at 83ede8b` at step 5, feat-b's id and the "main moved" brief at step 6, every cell ✓ at step 7, and `landed feat-b into main at 73c371d` then `all scripts ran` at step 8.
+- **Decisions and why:** the merge is built with `merge-tree` and `commit-tree` (the user's identity, the SPEC's message), and the land lane checks it out through `lane.Runner`. SPEC §6.8 runs `git merge` inside the lane; the commit is the same, and `Runner` stays landing's only lane dependency (ADR 0005). A dirty base worktree is refused before the check and again before moving. A branch already in base reports "already in main" and exits 0. A target that is the base branch, or a detached worktree, is refused. Land waits for `land.lock` rather than failing. The TUI receives landing through an adapter that returns one line, so `internal/tui` still imports only `state`.
+- **Deviations from the spec:** the merge mechanism above.
+- **Open issues:** none.
+- **Usage:** not limited.
+- **Exact next step:** Phase 9, `crosscheck demo`.

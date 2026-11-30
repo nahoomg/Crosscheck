@@ -27,4 +27,4 @@ feat-a changed: lib/user.sh, bin/welcome.sh · feat-b changed: bin/invoice.sh
 
 
 
-── ←↑↓→/hjkl move · enter details · r recheck · q quit ──
+── ←↑↓→/hjkl move · enter details · r recheck · L land row branch · q quit ──
