@@ -182,12 +182,14 @@ Measured on an Intel i9-13900H laptop (Linux, Go 1.27.4, git 2.43):
 
 | Measure | Target | Measured |
 |---|---|---|
-| Snapshot, 5,000-file repo with a warm index | ≤ 300 ms | 26–68 ms |
-| `merge-tree` per pair, 5,000-file repo | ≤ 150 ms | 2.6–4.8 ms |
+| Snapshot, 5,000-file repo with a warm index | ≤ 300 ms | 22–68 ms |
+| `merge-tree` per pair, 5,000-file repo | ≤ 150 ms | 2.6–5.9 ms |
 | Last edit to a red pair cell, 2 agents, `lanes = 1` | ≤ debounce + 3 × check + 1 s | 1.45 s with a 1 s debounce (demo repo) |
 | RSS with 8 agents | ≤ 100 MB | 17 MB (`VmRSS`) |
 | Dashboard redraws | ≤ 10 per second | capped at 10; a state change is drawn within about 100 ms |
 | `crosscheck demo`, start to red cell | ≤ 30 s | 11 s |
+
+Right after a checkout, a worktree's index lists files written in the same second as the index itself, and git re-hashes those files to be safe. Until git next rewrites that index (a `git status`, `add` or `commit` in the worktree does it), each snapshot of a 5,000-file worktree takes 78–352 ms instead. The benchmarks are `BenchmarkSnapshot` and `BenchmarkSnapshotFreshCheckout` in `internal/gitx`.
 
 ## Roadmap
 
