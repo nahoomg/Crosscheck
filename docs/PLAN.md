@@ -199,22 +199,22 @@ Each `feat` commit includes the tests for what it adds.
 **Goal:** reliable check execution in reusable lanes, with warm dependencies, timeouts, process-group cancellation and per-lane locks.
 
 **Tasks**
-- [ ] `internal/lane` manages lanes under `<git-common-dir>/crosscheck/lanes/`:
+- [x] `internal/lane` manages lanes under `<git-common-dir>/crosscheck/lanes/`:
   - create pool lanes `1` to `N` and the `land` lane with `git worktree add --detach`, then `git worktree lock --reason "crosscheck lane"`;
   - reuse existing lanes, and remove pool lanes above the configured count at startup;
   - hold an exclusive `flock` on `<name>.lock` while a lane is in use;
   - expose `Dir()` so discovery can skip lanes.
-- [ ] Prepare a lane for a commit:
+- [x] Prepare a lane for a commit:
   1. `checkout --force --detach`
   2. `clean -ffdx`, with `-e` for each keep path
   3. hash the lockfiles from `git show <commit>:<path>`, and run `install` only when the hash changes
-- [ ] Runner:
+- [x] Runner:
   - `sh -c` with `Setpgid: true`, and env `CROSSCHECK=1`, `CROSSCHECK_LANE` and `CI=1`;
   - on cancel or timeout, SIGTERM the group, then SIGKILL after 2 s (use `cmd.Cancel` and `cmd.WaitDelay`);
   - capture output in a 64 KiB ring buffer with ANSI stripped;
   - return a `Result` with `TimedOut`.
-- [ ] `lane.Options` carries check, install, lockfiles, keep and timeout, so `lane` never imports `config`.
-- [ ] `docs/adr/0004-run-checks-in-lane-worktrees.md`.
+- [x] `lane.Options` carries check, install, lockfiles, keep and timeout, so `lane` never imports `config`.
+- [x] `docs/adr/0004-run-checks-in-lane-worktrees.md`.
 
 **Acceptance criteria**
 - AC3.2, runner half: the process group dies within 3 s.
