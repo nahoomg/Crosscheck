@@ -146,8 +146,9 @@ func TestSnapshotIsDeterministic(t *testing.T) {
 	if first != second {
 		t.Fatalf("same content gave %s then %s", first, second)
 	}
-	author := testutil.Git(t, repo.Dir, "log", "-1", "--format=%an <%ae> %aI|%cn <%ce> %cI", first)
-	if want := "crosscheck <crosscheck@localhost> 2000-01-01T00:00:00+00:00|crosscheck <crosscheck@localhost> 2000-01-01T00:00:00+00:00"; author != want {
+	// Unix timestamps: newer git prints strict ISO dates in UTC as Z, older as +00:00.
+	author := testutil.Git(t, repo.Dir, "log", "-1", "--format=%an <%ae> %at|%cn <%ce> %ct", first)
+	if want := "crosscheck <crosscheck@localhost> 946684800|crosscheck <crosscheck@localhost> 946684800"; author != want {
 		t.Fatalf("identity = %q, want %q", author, want)
 	}
 }
