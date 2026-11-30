@@ -332,15 +332,15 @@ Each `feat` commit includes the tests for what it adds.
 **Goal:** agents learn about breakage without the human relaying it.
 
 **Tasks**
-- [ ] `internal/hook` (SPEC §4.3):
+- [x] `internal/hook` (SPEC §4.3):
   - parse PostToolUse and Stop payloads, ignoring unknown fields;
   - resolve the agent by longest path prefix;
   - deliver at most the 3 newest undelivered briefs, then update the marker;
   - `stop [--block]` with the `stop_hook_active` guard;
   - always exit 0, and never write to stderr.
-- [ ] `crosscheck hooks print [--block]`: the SPEC §4.3 snippets, the `claude mcp add` line and the AGENTS.md paragraph.
-- [ ] `internal/mcpserver`: `crosscheck_status` and `crosscheck_brief` via `mcp.AddTool`. `crosscheck mcp` serves them over stdio.
-- [ ] Keep this phase's CLI wiring in its own files (`internal/cli/hook.go`, `internal/cli/mcp.go`), so it merges cleanly with Phase 7.
+- [x] `crosscheck hooks print [--block]`: the SPEC §4.3 snippets, the `claude mcp add` line and the AGENTS.md paragraph.
+- [x] `internal/mcpserver`: `crosscheck_status` and `crosscheck_brief` via `mcp.AddTool`. `crosscheck mcp` serves them over stdio.
+- [x] Keep this phase's CLI wiring in its own files (`internal/cli/hook.go`, `internal/cli/mcp.go`), so it merges cleanly with Phase 7.
 
 **Acceptance criteria:** AC4.1, AC4.2 and AC4.3.
 

@@ -50,6 +50,10 @@ func commands() []command {
 		{name: "watch", usage: "[--headless] [--once]", short: "run the engine (TUI unless --headless)", run: runWatch},
 		{name: "status", usage: "[--json] [--worktree PATH]", short: "print the current matrix from the state file", run: runStatus},
 		{name: "brief", usage: "--worktree PATH [--json]", short: "print the latest brief for a worktree", run: runBrief},
+		{name: "hook", usage: "post-tool-use", short: "Claude Code PostToolUse hook (JSON on stdin and stdout)", run: runHook},
+		{name: "hook", usage: "stop [--block]", short: "Claude Code Stop hook", run: runHook},
+		{name: "hooks", usage: "print [--block]", short: "print settings.json, MCP and AGENTS.md snippets", run: runHooks},
+		{name: "mcp", short: "MCP server over stdio", run: runMCP},
 		{name: "demo", hidden: true, run: runDemo},
 		{name: "version", short: "print the version", run: runVersion},
 	}
