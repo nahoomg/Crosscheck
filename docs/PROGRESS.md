@@ -42,3 +42,12 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
 - **Open issues:** none.
 - **Usage:** not limited.
 - **Exact next step:** Phase 3, `internal/lane`.
+
+### 2026-11-30 — Phase 3: lanes and process runner — session 1
+- **Done:** the module moved to `github.com/nahoomg/crosscheck` (`c9a8a2f`, merged on its own branch). Lane worktrees with `flock` locks, plus gitx worktree helpers (`9d6f36a`); the process-group runner with timeouts, cancellation and a 64 KiB output tail (`71ae8ef`); lane preparation with keep paths, lockfile-gated installs and `Manager.Run` (`82bd8c2`); ADR 0004 (`3386144`).
+- **Verification:** `go test ./internal/lane -race -count=1 -v`: all 14 tests pass. `TestAC3_2` logs the group gone 6 ms after cancel, and 2.008 s when the children ignore SIGTERM, both under 3 s.
+- **Decisions and why:** the human confirmed their GitHub login is `nahoomg` after an empty clone of `github.com/nahoomg/Crosscheck` appeared in the project folder. That folder is untouched and listed in `.git/info/exclude`. Commits stay authored as natnex. Lanes are created with `--no-checkout`, because preparing them checks out the commit anyway. The land lane is created on first use under its own lock instead of at startup, so `land` and `watch` never race to create it. Lockfiles are compared by blob ID (`git rev-parse <commit>:<path>`), which changes exactly when their content does and avoids reading the files. A timeout of zero means no deadline. Checks run without inherited `GIT_DIR`-style variables. Anything a check leaves running in its group is killed when it ends.
+- **Deviations from the spec:** the runner commit came before the preparation commit, because installs need the runner. Planned commits 2 and 3 swapped places.
+- **Open issues:** none.
+- **Usage:** not limited.
+- **Exact next step:** Phase 4, engine watchers in `internal/engine`.
