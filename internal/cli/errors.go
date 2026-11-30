@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/nahoomg/crosscheck/internal/config"
+	"github.com/nahoomg/crosscheck/internal/engine"
 	"github.com/nahoomg/crosscheck/internal/gitx"
 	"github.com/nahoomg/crosscheck/internal/state"
 )
@@ -20,6 +21,8 @@ func (e *env) fail(err error) int {
 		code = exitEnv
 	case errors.Is(err, config.ErrInvalid):
 		code = exitUsage
+	case errors.Is(err, engine.ErrWatchRunning):
+		code = exitEnv
 	}
 	msg := err.Error()
 	if !strings.HasPrefix(msg, "crosscheck") {
@@ -54,14 +57,14 @@ func (e *env) abs(p string) string {
 
 // readState opens the repository and reads its state file. missing is true
 // when no watch has written one yet.
-func (e *env) readState(ctx context.Context) (st state.State, missing bool, err error) {
-	repo, err := e.openRepo(ctx)
+func (e *env) readState(ctx context.Context) (st state.State, repo *gitx.Repo, missing bool, err error) {
+	repo, err = e.openRepo(ctx)
 	if err != nil {
-		return state.State{}, false, err
+		return state.State{}, nil, false, err
 	}
 	st, err = state.NewStore(repo.StateDir()).Read()
 	if errors.Is(err, fs.ErrNotExist) {
-		return state.State{}, true, nil
+		return state.State{}, repo, true, nil
 	}
-	return st, false, err
+	return st, repo, false, err
 }

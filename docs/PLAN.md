@@ -249,13 +249,13 @@ Each `feat` commit includes the tests for what it adds.
 **Goal:** watchers, quiet detection, snapshots, generations, merge construction, the job queue, persistent state, and `watch --headless [--once]`.
 
 **Tasks**
-- [ ] Watchers (SPEC §6.1–6.2): one goroutine per agent, depending on the `Fingerprinter` interface (SPEC §5.3).
-- [ ] Scheduler: the single owner of engine state, with snapshot scheduling and retry (SPEC §6.3) and generations.
-- [ ] Merge construction (SPEC §6.4): pairs, base cells and the all-in merge.
-- [ ] Job queue with priorities and cancellation (SPEC §6.5). Results update cells and `all_in`, and the state file is written after each change.
-- [ ] Startup: load the previous state (SPEC §5.4).
-- [ ] `Engine.Tick` and `crosscheck watch --headless [--once]`, with `watch.lock` (SPEC §5.3).
-- [ ] `status` warns when no watch holds the lock.
+- [x] Watchers (SPEC §6.1–6.2): one goroutine per agent, depending on the `Fingerprinter` interface (SPEC §5.3).
+- [x] Scheduler: the single owner of engine state, with snapshot scheduling and retry (SPEC §6.3) and generations.
+- [x] Merge construction (SPEC §6.4): pairs, base cells and the all-in merge.
+- [x] Job queue with priorities and cancellation (SPEC §6.5). Results update cells and `all_in`, and the state file is written after each change.
+- [x] Startup: load the previous state (SPEC §5.4).
+- [x] `Engine.Tick` and `crosscheck watch --headless [--once]`, with `watch.lock` (SPEC §5.3).
+- [x] `status` warns when no watch holds the lock.
 
 **Acceptance criteria**
 - AC1.2, AC1.3, AC1.4 (full), AC2.1, AC2.2 and AC2.3.

@@ -3,7 +3,9 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"time"
 
+	"github.com/nahoomg/crosscheck/internal/engine"
 	"github.com/nahoomg/crosscheck/internal/state"
 )
 
@@ -18,13 +20,18 @@ func runStatus(ctx context.Context, e *env, args []string) int {
 	if len(pos) > 0 {
 		return usageError(e, flags, "status takes no arguments")
 	}
-	st, missing, err := e.readState(ctx)
+	st, repo, missing, err := e.readState(ctx)
 	if err != nil {
 		return e.fail(err)
 	}
 	if missing {
 		fprintf(e.io.Err, "crosscheck: no results yet; run crosscheck watch\n")
 		return exitFailure
+	}
+	if !engine.WatchRunning(repo.StateDir()) {
+		// stderr, so stdout stays clean for scripts.
+		fprintf(e.io.Err, "warning: no crosscheck watch is running; these results are %s old\n",
+			time.Since(st.UpdatedAt).Round(time.Second))
 	}
 	var focus *state.Worktree
 	if *wtPath != "" {

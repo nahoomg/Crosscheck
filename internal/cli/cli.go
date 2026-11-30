@@ -47,6 +47,7 @@ type command struct {
 func commands() []command {
 	return []command{
 		{name: "init", usage: "[--force]", short: "write .crosscheck.toml with detected defaults", run: runInit},
+		{name: "watch", usage: "[--headless] [--once]", short: "run the engine (TUI unless --headless)", run: runWatch},
 		{name: "status", usage: "[--json] [--worktree PATH]", short: "print the current matrix from the state file", run: runStatus},
 		{name: "brief", usage: "--worktree PATH [--json]", short: "print the latest brief for a worktree", run: runBrief},
 		{name: "demo", hidden: true, run: runDemo},
