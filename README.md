@@ -183,9 +183,9 @@ Measured on an Intel i9-13900H laptop (Linux, Go 1.27.4, git 2.43):
 | Measure | Target | Measured |
 |---|---|---|
 | Snapshot, 5,000-file repo with a warm index | ≤ 300 ms | 26–68 ms |
-| `merge-tree` per pair, 5,000-file repo | ≤ 150 ms | 2.6–2.9 ms |
+| `merge-tree` per pair, 5,000-file repo | ≤ 150 ms | 2.6–4.8 ms |
 | Last edit to a red pair cell, 2 agents, `lanes = 1` | ≤ debounce + 3 × check + 1 s | 1.45 s with a 1 s debounce (demo repo) |
-| RSS with 8 agents | ≤ 100 MB | see [docs/PROGRESS.md](docs/PROGRESS.md) |
+| RSS with 8 agents | ≤ 100 MB | 17 MB (`VmRSS`) |
 | Dashboard redraws | ≤ 10 per second | capped at 10; a state change is drawn within about 100 ms |
 | `crosscheck demo`, start to red cell | ≤ 30 s | 11 s |
 
