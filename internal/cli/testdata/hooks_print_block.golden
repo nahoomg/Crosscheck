@@ -1,0 +1,21 @@
+Claude Code hooks: merge this into .claude/settings.json (or ~/.claude/settings.json):
+
+{
+  "hooks": {
+    "PostToolUse": [
+      { "matcher": "*",
+        "hooks": [ { "type": "command", "command": "crosscheck hook post-tool-use", "timeout": 10 } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "crosscheck hook stop --block", "timeout": 10 } ] }
+    ]
+  }
+}
+
+MCP server, so Claude Code can ask for status itself:
+
+  claude mcp add crosscheck -- crosscheck mcp
+
+Other agents (Codex, Cursor, Gemini CLI and others): add this paragraph to AGENTS.md:
+
+Crosscheck watches the git worktrees in this repository and checks that their branches still pass the project's check when merged. Before you finish a task, run `crosscheck status --json --worktree "$PWD"` and read the cells that involve your worktree: `check_fail` means your branch fails the check when merged with the other side of the cell, and `text_conflict` means git can't merge the two cleanly. `crosscheck brief --worktree "$PWD"` prints the details.
