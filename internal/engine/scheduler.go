@@ -60,6 +60,9 @@ type scheduler struct {
 	attrs         map[string]attrResult // attribution results by job key
 	failTree      string                // the all-in tree whose failure the budget counts from
 	runsSinceFail int                   // check runs since that failure
+
+	defs     map[pairKey]definitive // each cell's last decided kind
+	briefSeq int                    // the last brief seq used
 }
 
 func (e *Engine) newScheduler() *scheduler {
@@ -75,6 +78,7 @@ func (e *Engine) newScheduler() *scheduler {
 		memo:    map[string]checkResult{},
 		jobs:    map[string]*job{},
 		attrs:   map[string]attrResult{},
+		defs:    map[pairKey]definitive{},
 		// Workers never block on send, even while the scheduler stops.
 		freeLanes: laneNames(e.cfg.Lanes),
 		results:   make(chan jobDone, lane.MaxLanes),
@@ -97,6 +101,7 @@ func (s *scheduler) loadPrevious() {
 	for _, c := range st.Cells {
 		s.cells[pairKey{c.A, c.B}] = c
 	}
+	s.seedDefinitives(st)
 }
 
 // label names an agent for people.
