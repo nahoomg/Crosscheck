@@ -51,3 +51,12 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
 - **Open issues:** none.
 - **Usage:** not limited.
 - **Exact next step:** Phase 4, engine watchers in `internal/engine`.
+
+### 2026-11-30 — Phase 4: engine core — session 1
+- **Done:** watchers with quiet detection (`2423886`); the scheduler with discovery, generations and `--once` snapshot retries (`964b7dd`); pair, base and all-in merges with cached git results (`466253c`); the prioritized job queue, cancellation, `Run`, `Tick` and subscriptions (`e70ac26`); loading the previous state (`c2f281a`); `watch --headless [--once]`, the watch lock and the status warning (`fa67383`); a fix so a cancelled run never plans or writes (`53f9ee3`).
+- **Verification:** `go test ./internal/engine -race -count=1 -v`: all 21 tests pass. SPEC §12.3 setup and steps 1–2 on the built binary: step 1 shows every cell ✓, step 2 prints `?? bin/invoice.sh`, then `status --json | jq -r .all_in.result` prints `fail`.
+- **Decisions and why:** check results are memoized by merged tree, because a check sees only files: the same tree gives the same result, whichever commits produced it. A job is cancelled when its tree is no longer wanted after re-planning. That covers both SPEC §6.5 triggers (a member's new generation, and base moving) and keeps a job whose tree didn't change. A generation bumps only when the snapshot SHA changes. Watchers take snapshots themselves and send the result, so the scheduler never blocks on git. Their interface is `Fingerprinter` with `Fingerprint` and `Snapshot`. A check that couldn't run (as opposed to failing) is retried after 30 s. The state file is rewritten only when something besides its timestamp changes, and cells keep the time of their last change, also across `--once` runs. Engine logs go to `crosscheck.log`; `watch --headless` prints one line per change. `watch` without `--headless` exits 2 until the TUI lands in Phase 7.
+- **Deviations from the spec:** `TestCancelOnGenerationBump` runs in real time with deadlines instead of a synctest bubble, because it runs real git and synctest advises against external processes. The watcher tests use synctest as planned. A previous state with another version is ignored and overwritten, rather than stopping the engine.
+- **Open issues:** none.
+- **Usage:** not limited.
+- **Exact next step:** Phase 5, attribution in `internal/engine`.
