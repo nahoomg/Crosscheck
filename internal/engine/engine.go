@@ -27,6 +27,7 @@ type Engine struct {
 
 	subMu sync.Mutex
 	subs  []chan state.State
+	last  *state.State // the latest state written, for new subscribers
 
 	rechecks chan []string // agent IDs to recheck, read by Run
 }
@@ -60,12 +61,15 @@ func (e *Engine) Recheck(ids ...string) {
 }
 
 // Subscribe returns a channel that receives a copy of the state after each
-// write. A slow subscriber skips to the newest state; it never stalls the
-// engine.
+// write, starting with the latest state if one was written already. A slow
+// subscriber skips to the newest state; it never stalls the engine.
 func (e *Engine) Subscribe() <-chan state.State {
 	ch := make(chan state.State, 1)
 	e.subMu.Lock()
 	e.subs = append(e.subs, ch)
+	if e.last != nil {
+		ch <- *e.last
+	}
 	e.subMu.Unlock()
 	return ch
 }
@@ -74,6 +78,7 @@ func (e *Engine) Subscribe() <-chan state.State {
 func (e *Engine) notify(st state.State) {
 	e.subMu.Lock()
 	defer e.subMu.Unlock()
+	e.last = &st
 	for _, ch := range e.subs {
 		select {
 		case <-ch:
