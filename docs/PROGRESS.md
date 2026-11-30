@@ -116,3 +116,20 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
   3. Run `goreleaser check` and `goreleaser release --snapshot --clean`. GoReleaser isn't installed; installing it needs the human's approval. Until then, cross-compile the four targets with `CGO_ENABLED=0`.
   4. Record the README GIF (needs VHS, ttyd and ffmpeg) and run the clean-machine test (needs Docker).
   5. Tick PLAN, merge `phase-10-release` into main, and rename CHANGELOG's `Unreleased` when v1.0.0 is tagged. Tagging and the GitHub release need the GitHub repository, which is deferred until the human asks (SPEC §11).
+
+### 2026-11-30 — Phase 10: hardening, README, release v1.0.0 — session 2
+- **Done:** completed Phase 10 local hardening, SPEC §12.3 manual walkthrough, benchmark re-run, 8-agent RSS measurement, and four-target `CGO_ENABLED=0` cross-compilation (`linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64`). Updated `README.md` with the measured 8-agent RSS (`17 MB`, peak `17,256 kB` `VmHWM`/`VmRSS`) and `merge-tree` range (`2.6–4.8 ms`). Updated `docs/PLAN.md`.
+- **Verification:**
+  - `go test -race -count=5 ./...`: all 12 tested packages passed (`cmd/crosscheck` has `[no test files]`), zero flaky tests.
+  - SPEC §12.3 steps 1–8 against `./bin/crosscheck`: all 8 steps matched expected output (`landed feat-a`, `landed feat-b`, `all scripts ran`).
+  - `go test ./internal/gitx -run '^$' -bench . -benchtime 20x -count=3`: `BenchmarkMergeTree` `4.30–4.50 ms/op` (`4.22–4.83 ms/op` across 5x/20x); `BenchmarkSnapshot` `137.7–338.7 ms/op` (`352.0 ms/op` at 50x) when `git worktree add` finishes within the same second as the checkout (exercising racy-git stat checks in `git status`/`git add -A`), vs ~17 ms for `git status` + `git add` on a warm index past the checkout second (`26–68 ms/op` total in Phase 1).
+  - 8-agent `watch --headless`: `17,084 kB` `VmRSS`/`VmHWM` on base+single failure, `17,256 kB` `VmRSS`/`VmHWM` under all-in failure + attribution checks (target ≤ 100 MB).
+  - Cross-compiled all four targets with `CGO_ENABLED=0` and `.goreleaser.yaml` `ldflags`; `crosscheck_linux_amd64 version` printed `crosscheck 1.0.0`.
+- **Decisions and why:** kept `CHANGELOG.md` as `Unreleased` and kept `phase-10-release` unmerged until external-tool items and the GitHub release (SPEC §11) are approved by the human.
+- **Deviations from the spec:** none.
+- **Open issues:** GoReleaser (`goreleaser`), VHS/ttyd/ffmpeg (`docs/crosscheck.gif`), Docker (clean-machine test), and `gh` / GitHub remote are not installed/configured in this environment.
+- **Usage:** not limited.
+- **Exact next step:**
+  1. Install GoReleaser with human approval (`go install github.com/goreleaser/goreleaser/v2@latest`), then run `goreleaser check` and `goreleaser release --snapshot --clean`.
+  2. Record `docs/crosscheck.gif` (`make build && vhs demo/crosscheck.tape && cp demo/out/crosscheck.gif docs/crosscheck.gif`) and run the Docker `ubuntu:24.04` clean-machine test.
+  3. When ready to publish: rename `CHANGELOG.md`'s `Unreleased` to `1.0.0`, merge `phase-10-release` into `main`, create/push the GitHub repo and branch protection, tag `v1.0.0`, and push the tag.
