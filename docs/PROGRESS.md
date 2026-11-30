@@ -105,3 +105,14 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
 - **Open issues:** the README GIF isn't recorded. VHS, ttyd and ffmpeg aren't installed, and installing them needs the human's approval. To record it: install VHS, then run `make build && vhs demo/crosscheck.tape && cp demo/out/crosscheck.gif docs/crosscheck.gif`.
 - **Usage:** not limited.
 - **Exact next step:** Phase 10, hardening with `go test -race -count=5 ./...`.
+
+### 2026-11-30 — Phase 10: hardening, README, release v1.0.0 — session 1 (in progress)
+- **Done:** the v1 README; launch drafts in `docs/launch/`; `.goreleaser.yaml` and `.github/workflows/release.yml`, copied verbatim from SPEC §9.5. Import boundaries checked with `go list -deps`: every package matches CLAUDE.md, and only `internal/gitx` runs git.
+- **Verification so far:** SPEC §12.3 steps 1–8 pass on the built binary (Phase 8), `make e2e` passes, and `TestAC5_8` finishes in 25 s.
+- **Usage:** the session stopped at the plan's usage limit.
+- **Exact next step:**
+  1. Run `go test -race -count=5 ./...`; a run had started when the session stopped. Fix any flaky test as its own `fix:` commit with a regression test.
+  2. Measure RSS with 8 agents (`watch --headless`, read VmRSS), and put the number in the README's performance table, which currently points here.
+  3. Run `goreleaser check` and `goreleaser release --snapshot --clean`. GoReleaser isn't installed; installing it needs the human's approval. Until then, cross-compile the four targets with `CGO_ENABLED=0`.
+  4. Record the README GIF (needs VHS, ttyd and ffmpeg) and run the clean-machine test (needs Docker).
+  5. Tick PLAN, merge `phase-10-release` into main, and rename CHANGELOG's `Unreleased` when v1.0.0 is tagged. Tagging and the GitHub release need the GitHub repository, which is deferred until the human asks (SPEC §11).
