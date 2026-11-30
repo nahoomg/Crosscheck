@@ -10,11 +10,13 @@ import (
 
 // buildState assembles the state file from the scheduler's knowledge.
 func (s *scheduler) buildState(ctx context.Context, m *matrix) state.State {
+	cells := s.buildCells(ctx, m)
+	s.noticeTransitions(ctx, m, cells)
 	st := state.State{
 		Version: state.Version,
 		Base:    state.Base{Name: s.e.cfg.Base, SHA: s.baseSHA},
 		AllIn:   s.buildAllIn(m),
-		Cells:   s.buildCells(ctx, m),
+		Cells:   cells,
 		Briefs:  slices.Clone(s.briefs),
 		Errors:  slices.Clone(s.errs),
 	}

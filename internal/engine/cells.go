@@ -125,7 +125,24 @@ func (s *scheduler) pairCell(ctx context.Context, m *matrix, a, b string) state.
 	r, status := s.lookup(m.allIn.tree)
 	if status == checked && r.failed == "" && !r.passed {
 		// Which pairs cause an all-in failure is found by attribution.
-		c.Summary = "the all-in merge fails; this pair isn't attributed yet"
+		ar, done := s.attrs[attrPrefix+m.allIn.tree]
+		if !done {
+			c.Kind = state.KindChecking
+			return c
+		}
+		v, ok := ar.pairs[k]
+		switch {
+		case !ok:
+			c.Summary = "not attributed"
+		case v.kind == state.KindUnknown:
+			c.Summary = v.summary
+		default:
+			s.fromCheck(&c, v.result, checked)
+			c.Kind = v.kind
+			if v.kind == state.KindClean {
+				c.OutputTail = ""
+			}
+		}
 		return c
 	}
 	// When the all-in merge passes, every pair among its members passes too.

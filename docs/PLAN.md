@@ -292,9 +292,9 @@ Each `feat` commit includes the tests for what it adds.
 **Goal:** turn an all-in failure into specific failing pairs, and tell the right agents.
 
 **Tasks**
-- [ ] Attribution (SPEC §6.6) within `max_attribution_checks`, memoized by base SHA and member snapshot SHAs.
-- [ ] The flaky retry rule (SPEC §6.5).
-- [ ] Briefs on transitions (SPEC §6.7):
+- [x] Attribution (SPEC §6.6) within `max_attribution_checks`, memoized by base SHA and member snapshot SHAs.
+- [x] The flaky retry rule (SPEC §6.5).
+- [x] Briefs on transitions (SPEC §6.7):
   - pair, text-conflict and base-move briefs;
   - sanitizing and the 2,000-character cap;
   - `seq` continuing from the loaded state.
