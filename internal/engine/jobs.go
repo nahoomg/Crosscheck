@@ -26,7 +26,8 @@ type checkResult struct {
 	flaky    bool
 	output   string // ANSI stripped, at most 64 KiB
 	at       time.Time
-	failed   string // set when the check couldn't run at all
+	failed   string   // set when the check couldn't run at all
+	members  []string // the agents whose snapshots the checked tree holds
 }
 
 // usable reports whether the result can stand for its tree: a check that
@@ -241,6 +242,7 @@ func (s *scheduler) handleDone(d jobDone) {
 		return
 	}
 	if d.job.attr == nil {
+		d.result.members = d.job.members
 		s.memo[d.job.key] = d.result
 	}
 }

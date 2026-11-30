@@ -50,11 +50,11 @@ func (e *Engine) Run(ctx context.Context) error {
 	var watchers sync.WaitGroup
 	start := func(a *agent) {
 		wctx, stop := context.WithCancel(ctx)
-		a.stop = stop
+		a.stop, a.force = stop, make(chan struct{}, 1)
 		w := &watcher{
 			wt: a.wt, token: a.token, git: e.git,
 			poll: e.cfg.Poll, debounce: e.cfg.Debounce,
-			events: s.events, force: make(chan struct{}, 1),
+			events: s.events, force: a.force,
 		}
 		watchers.Go(func() { w.run(wctx) })
 	}
@@ -87,6 +87,8 @@ func (e *Engine) Run(ctx context.Context) error {
 			s.handleEvent(ev)
 		case d := <-s.results:
 			s.handleDone(d)
+		case ids := <-e.rechecks:
+			s.recheck(ids)
 		case <-ticker.C:
 			discover()
 		}

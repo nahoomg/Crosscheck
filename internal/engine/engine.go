@@ -27,6 +27,8 @@ type Engine struct {
 
 	subMu sync.Mutex
 	subs  []chan state.State
+
+	rechecks chan []string // agent IDs to recheck, read by Run
 }
 
 // New returns an engine. It does nothing until Run or Tick is called.
@@ -42,6 +44,18 @@ func New(cfg config.Config, repo *gitx.Repo, store *state.Store, runner lane.Run
 		log:      log,
 		git:      repo,
 		lanesDir: lane.Dir(repo),
+		rechecks: make(chan []string, 16),
+	}
+}
+
+// Recheck asks a running engine to snapshot these agents again and re-run
+// every check that involves them, even when nothing changed. It never
+// blocks; a request made while many are pending is dropped.
+func (e *Engine) Recheck(ids ...string) {
+	select {
+	case e.rechecks <- ids:
+	default:
+		e.log.Warn("recheck dropped: too many pending", "ids", ids)
 	}
 }
 
