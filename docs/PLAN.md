@@ -37,8 +37,8 @@ Each `feat` commit includes the tests for what it adds.
 **Goal:** a public GitHub repo whose Go module builds, lints and tests green in CI, with main protected and merge commits enforced.
 
 **Tasks**
-- [ ] Record the SPEC §11 decisions on main as `docs: resolve open decisions` (first-session prompt), before creating the repo.
-- [ ] Check prerequisites and record the versions in PROGRESS:
+- [x] Record the SPEC §11 decisions on main as `docs: resolve open decisions` (first-session prompt), before creating the repo.
+- [x] Check prerequisites and record the versions in PROGRESS:
   - `go version` (1.27.x)
   - `git --version` (2.38 or later)
   - `gh auth status`
@@ -46,21 +46,21 @@ Each `feat` commit includes the tests for what it adds.
   - `make --version`
 - [ ] Create the GitHub repo and push main, using the confirmed name: `gh repo create crosscheck --public --source . --remote origin --push`. *(Deferred: local-only until the human asks, SPEC §11.)*
 - [ ] Allow merge commits only: `gh repo edit --enable-merge-commit --enable-squash-merge=false --enable-rebase-merge=false --delete-branch-on-merge`. *(Deferred, SPEC §11.)*
-- [ ] `git switch -c phase-0-scaffold`
-- [ ] `go mod init github.com/natnex/crosscheck`, then `go mod edit -go=1.26.0`.
-- [ ] `cmd/crosscheck/main.go`:
+- [x] `git switch -c phase-0-scaffold`
+- [x] `go mod init github.com/natnex/crosscheck`, then `go mod edit -go=1.26.0`.
+- [x] `cmd/crosscheck/main.go`:
   - `var version, commit, date = "dev", "none", "unknown"`;
   - `ctx` from `signal.NotifyContext` (SIGINT, SIGTERM);
   - `os.Exit(cli.Run(ctx, os.Args[1:], cli.IO{In: os.Stdin, Out: os.Stdout, Err: os.Stderr}, cli.BuildInfo{Version: version, Commit: commit, Date: date}))`.
-- [ ] `internal/cli`: `Run` as in SPEC §5.2, a `version` subcommand, usage text, and exit 2 for unknown commands.
-- [ ] Add these exactly as written in the SPEC: `Makefile` (§9.3), `.golangci.yml` (§9.2) and `.github/workflows/ci.yml` (§9.4).
-- [ ] Docs and repo files:
+- [x] `internal/cli`: `Run` as in SPEC §5.2, a `version` subcommand, usage text, and exit 2 for unknown commands.
+- [x] Add these exactly as written in the SPEC: `Makefile` (§9.3), `.golangci.yml` (§9.2) and `.github/workflows/ci.yml` (§9.4).
+- [x] Docs and repo files:
   - LICENSE: MIT, 2026, natnex
   - README stub: a one-sentence pitch and status "in development"
   - CONTRIBUTING.md
   - CHANGELOG.md: Keep a Changelog, with an `Unreleased` section
   - `.editorconfig`
-- [ ] `docs/adr/0002-use-stdlib-flag-for-the-cli.md` from the template.
+- [x] `docs/adr/0002-use-stdlib-flag-for-the-cli.md` from the template.
 - [ ] Push, open the PR, and wait for CI to pass. *(Deferred, SPEC §11.)*
 - [ ] Protect main. CI must have passed once first, so GitHub knows the `ci` check. *(Deferred, SPEC §11.)*
   ```bash
