@@ -7,6 +7,7 @@ package engine
 
 import (
 	"log/slog"
+	"sync"
 
 	"github.com/nahoomg/crosscheck/internal/config"
 	"github.com/nahoomg/crosscheck/internal/gitx"
@@ -23,6 +24,9 @@ type Engine struct {
 	log      *slog.Logger
 	git      Fingerprinter // the repository; tests replace it
 	lanesDir string
+
+	subMu sync.Mutex
+	subs  []chan state.State
 }
 
 // New returns an engine. It does nothing until Run or Tick is called.
@@ -38,5 +42,32 @@ func New(cfg config.Config, repo *gitx.Repo, store *state.Store, runner lane.Run
 		log:      log,
 		git:      repo,
 		lanesDir: lane.Dir(repo),
+	}
+}
+
+// Subscribe returns a channel that receives a copy of the state after each
+// write. A slow subscriber skips to the newest state; it never stalls the
+// engine.
+func (e *Engine) Subscribe() <-chan state.State {
+	ch := make(chan state.State, 1)
+	e.subMu.Lock()
+	e.subs = append(e.subs, ch)
+	e.subMu.Unlock()
+	return ch
+}
+
+// notify offers st to every subscriber, replacing a state it hasn't read.
+func (e *Engine) notify(st state.State) {
+	e.subMu.Lock()
+	defer e.subMu.Unlock()
+	for _, ch := range e.subs {
+		select {
+		case <-ch:
+		default:
+		}
+		select {
+		case ch <- st:
+		default:
+		}
 	}
 }

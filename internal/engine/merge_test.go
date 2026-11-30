@@ -81,8 +81,10 @@ func TestAC2_1_TextConflictCell(t *testing.T) {
 	if len(st.AllIn.Members) != 1 {
 		t.Fatalf("all-in members %v, want one", st.AllIn.Members)
 	}
-	if c.A >= c.B && worktreeByLabel(t, st, "feat-a").Path < worktreeByLabel(t, st, "feat-b").Path {
-		t.Fatalf("cell sides %s, %s aren't in path order", c.A, c.B)
+	wa, _ := st.Worktree(c.A)
+	wb, _ := st.Worktree(c.B)
+	if wa.Path >= wb.Path {
+		t.Fatalf("cell sides %s, %s aren't in path order", wa.Path, wb.Path)
 	}
 }
 

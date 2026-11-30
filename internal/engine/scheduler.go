@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/nahoomg/crosscheck/internal/gitx"
+	"github.com/nahoomg/crosscheck/internal/lane"
 	"github.com/nahoomg/crosscheck/internal/state"
 )
 
@@ -41,6 +42,15 @@ type scheduler struct {
 
 	published *state.State           // the last state written
 	cells     map[pairKey]state.Cell // the last cells built, for stable timestamps
+
+	memo      map[string]checkResult // check results by tree
+	jobs      map[string]*job        // queued and running jobs by tree
+	seq       int                    // orders jobs within a priority
+	freeLanes []string
+	busy      int // running jobs that haven't reported back
+	results   chan jobDone
+
+	lastDiscoverErr string // so a persistent discovery error is reported once
 }
 
 func (e *Engine) newScheduler() *scheduler {
@@ -53,6 +63,11 @@ func (e *Engine) newScheduler() *scheduler {
 		behinds: map[string]*cached[bool]{},
 		files:   map[string]*cached[[]string]{},
 		cells:   map[pairKey]state.Cell{},
+		memo:    map[string]checkResult{},
+		jobs:    map[string]*job{},
+		// Workers never block on send, even while the scheduler stops.
+		freeLanes: laneNames(e.cfg.Lanes),
+		results:   make(chan jobDone, lane.MaxLanes),
 	}
 }
 
