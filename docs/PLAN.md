@@ -47,7 +47,7 @@ Each `feat` commit includes the tests for what it adds.
 - [ ] Create the GitHub repo and push main, using the confirmed name: `gh repo create crosscheck --public --source . --remote origin --push`. *(Deferred: local-only until the human asks, SPEC §11.)*
 - [ ] Allow merge commits only: `gh repo edit --enable-merge-commit --enable-squash-merge=false --enable-rebase-merge=false --delete-branch-on-merge`. *(Deferred, SPEC §11.)*
 - [x] `git switch -c phase-0-scaffold`
-- [x] `go mod init github.com/natnex/crosscheck`, then `go mod edit -go=1.26.0`.
+- [x] `go mod init github.com/nahoomg/crosscheck`, then `go mod edit -go=1.26.0`.
 - [x] `cmd/crosscheck/main.go`:
   - `var version, commit, date = "dev", "none", "unknown"`;
   - `ctx` from `signal.NotifyContext` (SIGINT, SIGTERM);
@@ -55,7 +55,7 @@ Each `feat` commit includes the tests for what it adds.
 - [x] `internal/cli`: `Run` as in SPEC §5.2, a `version` subcommand, usage text, and exit 2 for unknown commands.
 - [x] Add these exactly as written in the SPEC: `Makefile` (§9.3), `.golangci.yml` (§9.2) and `.github/workflows/ci.yml` (§9.4).
 - [x] Docs and repo files:
-  - LICENSE: MIT, 2026, natnex
+  - LICENSE: MIT, 2026, nahoomg
   - README stub: a one-sentence pitch and status "in development"
   - CONTRIBUTING.md
   - CHANGELOG.md: Keep a Changelog, with an `Unreleased` section

@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/natnex/crosscheck/internal/gitx"
-	"github.com/natnex/crosscheck/internal/testutil"
+	"github.com/nahoomg/crosscheck/internal/gitx"
+	"github.com/nahoomg/crosscheck/internal/testutil"
 )
 
 func TestMergeTreeCleanAndConflict(t *testing.T) {

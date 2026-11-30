@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/natnex/crosscheck/internal/state"
+	"github.com/nahoomg/crosscheck/internal/state"
 )
 
 // noAgents is shown when there are no agent worktrees (AC5.1).

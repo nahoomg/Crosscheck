@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/natnex/crosscheck/internal/config"
+	"github.com/nahoomg/crosscheck/internal/config"
 )
 
 func runInit(ctx context.Context, e *env, args []string) int {
