@@ -5,6 +5,7 @@ package testutil
 
 import (
 	"context"
+	"flag"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +13,33 @@ import (
 
 	"github.com/natnex/crosscheck/internal/gitx"
 )
+
+// update makes Golden rewrite golden files: go test ./... -update. Every
+// test package links this package, so the flag is defined everywhere.
+var update = flag.Bool("update", false, "rewrite golden files instead of comparing with them")
+
+// Golden compares got with testdata/<name>, or rewrites that file when the
+// tests run with -update.
+func Golden(t testing.TB, name, got string) {
+	t.Helper()
+	path := filepath.Join("testdata", name)
+	if *update {
+		if err := os.MkdirAll("testdata", 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(got), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("reading golden file: %v (run the test with -update to create it)", err)
+	}
+	if got != string(want) {
+		t.Errorf("output differs from %s (run the test with -update to accept it)\n--- got\n%s\n--- want\n%s", path, got, want)
+	}
+}
 
 // GitEnv is the environment tests run git with (SPEC §9.1). The e2e test
 // passes the same variables to the binary.

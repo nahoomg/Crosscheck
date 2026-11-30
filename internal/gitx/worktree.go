@@ -64,6 +64,21 @@ func within(path, dir string) bool {
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, "../")
 }
 
+// DetectBase guesses the branch agents land on (SPEC §4.2): origin's default
+// branch, else the branch checked out in the main worktree, else "main".
+func (r *Repo) DetectBase(ctx context.Context) string {
+	if ref, err := line(ctx, r.top, nil, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"); err == nil {
+		if b, ok := strings.CutPrefix(ref, "origin/"); ok && b != "" {
+			return b
+		}
+	}
+	// git lists the main worktree first.
+	if wts, err := r.Worktrees(ctx); err == nil && len(wts) > 0 && wts[0].Branch != "" {
+		return wts[0].Branch
+	}
+	return "main"
+}
+
 // Worktrees lists the repository's worktrees, including the main one.
 func (r *Repo) Worktrees(ctx context.Context) ([]Worktree, error) {
 	out, err := run(ctx, r.top, nil, "worktree", "list", "--porcelain", "-z")

@@ -1,0 +1,6 @@
+feat-b (worktree /home/me/app-feat-b)
+  × main    ✓ base    sh check.sh passed
+  × feat-a  ✗ check   sh check.sh exited 127
+  × feat-c  ⚠ text    text conflict in lib/user.sh
+error: worktree /home/me/app-feat-d disappeared
+error: older error
