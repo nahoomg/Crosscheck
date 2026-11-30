@@ -13,7 +13,7 @@ func (s *scheduler) buildState(ctx context.Context, m *matrix) state.State {
 	st := state.State{
 		Version: state.Version,
 		Base:    state.Base{Name: s.e.cfg.Base, SHA: s.baseSHA},
-		AllIn:   state.AllIn{Members: slices.Clone(m.allIn.members), Result: state.ResultUnknown},
+		AllIn:   s.buildAllIn(m),
 		Cells:   s.buildCells(ctx, m),
 		Errors:  slices.Clone(s.errs),
 	}
@@ -31,8 +31,39 @@ func (s *scheduler) buildState(ctx context.Context, m *matrix) state.State {
 	return st
 }
 
-// publish writes st unless it equals the last state written, apart from its
-// timestamp.
+// buildAllIn describes the all-in merge and its check.
+func (s *scheduler) buildAllIn(m *matrix) state.AllIn {
+	a := state.AllIn{Members: slices.Clone(m.allIn.members), Result: state.ResultUnknown}
+	if m.allIn.tree != "" {
+		switch r, status := s.lookup(m.allIn.tree); status {
+		case checked:
+			a.Summary = s.summary(r)
+			switch {
+			case r.failed != "":
+			case r.passed:
+				a.Result = state.ResultPass
+			default:
+				a.Result, a.OutputTail = state.ResultFail, outputTail(r)
+			}
+		case running, queued:
+			a.Result = state.ResultChecking
+		}
+	}
+	// Keep the time of the last change, like cells do.
+	if s.published != nil {
+		old := s.published.AllIn
+		a.UpdatedAt = old.UpdatedAt
+		if !reflect.DeepEqual(old, a) {
+			a.UpdatedAt = now()
+		}
+	} else {
+		a.UpdatedAt = now()
+	}
+	return a
+}
+
+// publish writes st and sends it to subscribers, unless it equals the last
+// state written apart from its timestamp.
 func (s *scheduler) publish(st state.State) error {
 	if s.published != nil && sameState(*s.published, st) {
 		return nil
@@ -42,6 +73,7 @@ func (s *scheduler) publish(st state.State) error {
 		return err
 	}
 	s.published = &st
+	s.e.notify(st)
 	return nil
 }
 
