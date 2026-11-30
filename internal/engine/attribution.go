@@ -42,15 +42,16 @@ type verdict struct {
 
 // attrResult is the outcome of attributing one all-in failure.
 type attrResult struct {
-	pairs  map[pairKey]verdict
-	checks map[string]checkResult // new results by tree, for the memo
-	runs   int                    // check runs it made
+	members []string // the all-in members it attributed
+	pairs   map[pairKey]verdict
+	checks  map[string]checkResult // new results by tree, for the memo
+	runs    int                    // check runs it made
 }
 
 // attribute finds the pairs behind an all-in failure (SPEC §6.6). It
 // assumes that if a set of branches passes, every subset passes too.
 func (e *Engine) attribute(ctx context.Context, laneName string, a *attrJob) (attrResult, error) {
-	res := attrResult{pairs: map[pairKey]verdict{}, checks: map[string]checkResult{}}
+	res := attrResult{members: a.members, pairs: map[pairKey]verdict{}, checks: map[string]checkResult{}}
 	exhausted := false
 	// check returns the result for base merged with set, running the check
 	// only when no result is known. ok is false when the set's merge
@@ -75,6 +76,7 @@ func (e *Engine) attribute(ctx context.Context, laneName string, a *attrJob) (at
 		if err := ctx.Err(); err != nil {
 			return checkResult{}, false, err
 		}
+		r.members = set
 		res.checks[tree] = r
 		return r, true, nil
 	}
