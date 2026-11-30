@@ -60,3 +60,12 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
 - **Open issues:** none.
 - **Usage:** not limited.
 - **Exact next step:** Phase 5, attribution in `internal/engine`.
+
+### 2026-11-30 — Phase 5: attribution and briefs — session 1
+- **Done:** attribution of all-in failures within the budget (`aa7a1a0`); the flaky retry (`f709ad5`); briefs on cell transitions, with sanitizing, the 2,000-character cap and seq continuing from the loaded state (`51689eb`).
+- **Verification:** `go test ./internal/engine -race -count=1 -run 'AC3|AC4|Brief' -v`: all 10 tests pass, including the seven `TestAC3_6` cases. SPEC §12.3 steps 1–3 on the built binary: step 3 prints exactly one failing cell, feat-a × feat-b, whose output contains `user_email`, and `status --json | jq '.briefs | length'` prints `2`.
+- **Decisions and why:** SPEC §6.6 step 7 contradicts step 6, which marks every checked pair. So when no pair fails and the budget lasted, pairs that passed only their own pair check become `unknown` with "fails only when 3 or more branches are merged". Pairs cleared by a passing leave-one-out set stay `clean`, because a passing superset clears them. The budget counts every check run that finishes after the all-in failure: base checks, retries and attribution checks. With the default budget of 10 and at most 8 agents, base checks alone never exceed it. A pair check checks base merged with the two snapshots, so it shares memoized results with leave-one-out sets of the same members. Pairs with a member whose base cell fails are `unknown` ("not attributed: X fails against main on its own") and produce no briefs. A base cell that becomes a text conflict because base moved gets a brief too, worded like the base-move brief. Briefs list at most 10 changed files and 3 commit subjects.
+- **Deviations from the spec:** none beyond the step 7 reading above.
+- **Open issues:** none.
+- **Usage:** not limited.
+- **Exact next step:** Phase 6, `internal/hook`.
