@@ -178,3 +178,12 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
 - **Exact next step:**
   1. The human runs the clean-machine test: `sudo docker run --rm -v "$PWD/dist:/dist:ro" ubuntu:24.04 bash -lc 'apt-get update && apt-get install -y --no-install-recommends git ca-certificates && mkdir -p ~/.local/bin && tar -xzf /dist/crosscheck_linux_amd64.tar.gz -C ~/.local/bin crosscheck && time ~/.local/bin/crosscheck demo --headless'`.
   2. The human runs `./bin/tools/gh auth login` and approves publishing. Then: add `origin`, push main, run `bin/tools/goreleaser check`, set merge-commit-only and branch protection, rename CHANGELOG's `Unreleased` to `1.0.0`, tag `v1.0.0` and push the tag.
+
+### 2026-11-30 — Phase 10: clean-machine test — session 5, continued
+- **Done:** the human ran the clean-machine test with `sudo docker run --rm -v "$PWD/dist:/dist:ro" ubuntu:24.04 bash -lc '…'`: install `git` and `ca-certificates`, extract `dist/crosscheck_linux_amd64.tar.gz` into `~/.local/bin`, then `time ~/.local/bin/crosscheck demo --headless`.
+- **Verification:** inside the container, the demo printed all nine narration lines in order, from "Two agents are working…" to "Demo finished.", in `real 0m25.109s`. Earlier runs show the red cell about 11 s in. The package downloads before it took about a minute on this connection (34.3 MB of package lists in 18 s, then 16.2 MB of packages). The whole procedure, from `docker run` to the red cell, wasn't timed as one span.
+- **Decisions and why:** the PLAN item is ticked. Phase 10's acceptance criterion (red cell under 2 minutes after the first command) is met by these numbers: about 1 minute of installs plus about 11 s.
+- **Deviations from the spec:** none.
+- **Open issues:** GitHub publishing (sign-in to `gh`, then the human's approval).
+- **Usage:** not limited.
+- **Exact next step:** the human runs `./bin/tools/gh auth login` and approves publishing to `github.com/nahoomg/Crosscheck`. Then push main, run `bin/tools/goreleaser check`, set merge-commit-only and branch protection, rename CHANGELOG's `Unreleased` to `1.0.0`, tag `v1.0.0` and push the tag.
