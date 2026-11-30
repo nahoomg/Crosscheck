@@ -17,6 +17,8 @@ func TestHookCommandAlwaysExits0(t *testing.T) {
 		{t.TempDir(), "not json", []string{"hook", "post-tool-use"}},
 		{t.TempDir(), `{"cwd": "/nonexistent/dir"}`, []string{"hook", "post-tool-use"}},
 		{t.TempDir(), "{}", []string{"hook", "no-such-hook"}},
+		{t.TempDir(), `{"stop_hook_active": false}`, []string{"hook", "stop", "--block"}},
+		{t.TempDir(), "{}", []string{"hook", "stop", "--no-such-flag"}},
 		{t.TempDir(), "{}", []string{"hook"}},
 	} {
 		var out, errb bytes.Buffer

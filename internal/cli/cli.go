@@ -51,6 +51,7 @@ func commands() []command {
 		{name: "status", usage: "[--json] [--worktree PATH]", short: "print the current matrix from the state file", run: runStatus},
 		{name: "brief", usage: "--worktree PATH [--json]", short: "print the latest brief for a worktree", run: runBrief},
 		{name: "hook", usage: "post-tool-use", short: "Claude Code PostToolUse hook (JSON on stdin and stdout)", run: runHook},
+		{name: "hook", usage: "stop [--block]", short: "Claude Code Stop hook", run: runHook},
 		{name: "demo", hidden: true, run: runDemo},
 		{name: "version", short: "print the version", run: runVersion},
 	}
