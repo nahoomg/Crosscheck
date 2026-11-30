@@ -69,3 +69,12 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
 - **Open issues:** none.
 - **Usage:** not limited.
 - **Exact next step:** Phase 6, `internal/hook`.
+
+### 2026-11-30 — Phase 6: agent feedback, hooks and MCP — session 1
+- **Done:** the PostToolUse hook (`7877ed6`); the optional blocking Stop hook with the `stop_hook_active` guard (`6b1cccc`); `hooks print [--block]` (`d45bc5f`); the MCP server with `crosscheck_status` and `crosscheck_brief` on go-sdk v1.7.0 (`5e2bded`).
+- **Verification:** `go test ./internal/hook ./internal/mcpserver -race -count=1 -v`: all 9 tests pass. SPEC §12.3 steps 1–4 on the built binary: step 4 prints the brief, word for word as in SPEC §4.3, and the second identical call prints nothing. `crosscheck mcp` driven over real stdio returns feat-b's two cells and exits 0 when the client closes.
+- **Decisions and why:** a hook never creates the state directory, and logs only when it already exists. A panic inside a hook is swallowed, so a bug can't break a session. Unknown hook names and bad flags exit 0 silently. Hook JSON is written without HTML escaping, so `<`, `>` and `&` read naturally. With `--block`, `hooks print` emits one settings snippet holding both hooks, so it can be pasted at once. MCP tools find the repository from the worktree they're given (the nearest existing directory), else from the server's directory; the server starts outside a repository and its tools explain the problem. go-sdk v1.7.0 needs Go 1.25, so `go.mod` stays at 1.26.
+- **Deviations from the spec:** none.
+- **Open issues:** none.
+- **Usage:** not limited.
+- **Exact next step:** Phase 7, the TUI (`internal/tui`), after reading Bubble Tea v2's `UPGRADE_GUIDE_V2.md`.
