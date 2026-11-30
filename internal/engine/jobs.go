@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"time"
@@ -43,13 +44,14 @@ const (
 	jobSubset
 )
 
-// job is one check waiting for, or running in, a lane.
+// job is one check, or one attribution, waiting for or running in a lane.
 type job struct {
 	kind    jobKind
-	key     string // the tree it checks
+	key     string // the tree it checks, or attrPrefix and the all-in tree
 	commit  string
 	members []string
-	seq     int // queue order within a kind
+	attr    *attrJob // for attribution jobs
+	seq     int      // queue order within a kind
 	running bool
 	lane    string
 	cancel  context.CancelFunc
@@ -59,7 +61,9 @@ type job struct {
 type jobDone struct {
 	job    *job
 	result checkResult
-	err    error // set when the job was cancelled
+	attr   *attrResult // for attribution jobs
+	runs   int         // check runs made
+	err    error       // set when the job was cancelled
 }
 
 // checkStatus is what the scheduler knows about checking a tree.
@@ -92,26 +96,38 @@ func (s *scheduler) plan(ctx context.Context) *matrix {
 	s.plans++
 	m := s.buildMatrix(ctx)
 	wanted := map[string]bool{}
-	want := func(kind jobKind, tree, commit string, members []string) {
-		wanted[tree] = true
-		if _, st := s.lookup(tree); st == checked {
+	want := func(j *job) {
+		wanted[j.key] = true
+		if _, st := s.lookup(j.key); st == checked {
 			return
 		}
-		if j, ok := s.jobs[tree]; ok {
-			if kind < j.kind && !j.running {
-				j.kind = kind
+		if old, ok := s.jobs[j.key]; ok {
+			if j.kind < old.kind && !old.running {
+				old.kind = j.kind
 			}
 			return
 		}
 		s.seq++
-		s.jobs[tree] = &job{kind: kind, key: tree, commit: commit, members: members, seq: s.seq}
+		j.seq = s.seq
+		s.jobs[j.key] = j
 	}
 	if m.allIn.tree != "" {
-		want(jobAllIn, m.allIn.tree, m.allIn.commit, m.allIn.members)
+		want(&job{kind: jobAllIn, key: m.allIn.tree, commit: m.allIn.commit, members: m.allIn.members})
 	}
 	for _, id := range m.agents {
 		if bm := m.bases[id]; bm.tree != "" && bm.commit != "" {
-			want(jobBase, bm.tree, bm.commit, []string{id})
+			want(&job{kind: jobBase, key: bm.tree, commit: bm.commit, members: []string{id}})
+		}
+	}
+	if s.allInFailed(m) {
+		key := attrPrefix + m.allIn.tree
+		wanted[key] = true
+		_, done := s.attrs[key]
+		_, queued := s.jobs[key]
+		if !done && !queued {
+			if a := s.attribution(m); a != nil {
+				want(&job{kind: jobSubset, key: key, members: m.allIn.members, attr: a})
+			}
 		}
 	}
 	// A job whose tree no longer matches the snapshots or base is stale: an
@@ -161,10 +177,38 @@ func (s *scheduler) dispatch(ctx context.Context) {
 // execute runs one job in its lane. It only reads the engine's immutable
 // fields, so workers can run it concurrently.
 func (e *Engine) execute(ctx context.Context, j *job) jobDone {
-	res, err := e.runner.Run(ctx, j.lane, j.commit)
-	if ctx.Err() != nil {
-		return jobDone{job: j, err: ctx.Err()}
+	if j.attr != nil {
+		res, err := e.attribute(ctx, j.lane, j.attr)
+		if ctx.Err() != nil {
+			return jobDone{job: j, runs: res.runs, err: ctx.Err()}
+		}
+		if err != nil {
+			return jobDone{job: j, runs: res.runs, result: checkResult{failed: err.Error(), at: time.Now()}}
+		}
+		return jobDone{job: j, attr: &res, runs: res.runs}
 	}
+	r, runs := e.runCheck(ctx, j.lane, j.commit)
+	if ctx.Err() != nil {
+		return jobDone{job: j, runs: runs, err: ctx.Err()}
+	}
+	return jobDone{job: j, result: r, runs: runs}
+}
+
+// runCheck runs the check on commit in a lane and returns its result and
+// the number of check runs made. With flaky_retry, a failing check runs once
+// more at once, and a pass then counts as a flaky pass (SPEC §6.5).
+func (e *Engine) runCheck(ctx context.Context, laneName, commit string) (checkResult, int) {
+	r := e.runOnce(ctx, laneName, commit)
+	if r.passed || r.failed != "" || r.timedOut || !e.cfg.FlakyRetry || ctx.Err() != nil {
+		return r, 1
+	}
+	again := e.runOnce(ctx, laneName, commit)
+	again.flaky = again.passed
+	return again, 2
+}
+
+func (e *Engine) runOnce(ctx context.Context, laneName, commit string) checkResult {
+	res, err := e.runner.Run(ctx, laneName, commit)
 	r := checkResult{passed: res.Passed, exitCode: res.ExitCode, timedOut: res.TimedOut, output: res.Output, at: time.Now()}
 	switch {
 	case errors.Is(err, lane.ErrTimeout):
@@ -172,7 +216,7 @@ func (e *Engine) execute(ctx context.Context, j *job) jobDone {
 	case err != nil:
 		r.passed, r.failed = false, err.Error()
 	}
-	return jobDone{job: j, result: r}
+	return r
 }
 
 // handleDone frees the job's lane and records its result, unless the job
@@ -181,6 +225,7 @@ func (s *scheduler) handleDone(d jobDone) {
 	s.busy--
 	s.freeLanes = append(s.freeLanes, d.job.lane)
 	slices.Sort(s.freeLanes)
+	s.runsSinceFail += d.runs
 	if s.jobs[d.job.key] != d.job || d.err != nil {
 		return
 	}
@@ -188,7 +233,51 @@ func (s *scheduler) handleDone(d jobDone) {
 	if d.result.failed != "" {
 		s.addError("could not run the check: " + d.result.failed)
 	}
-	s.memo[d.job.key] = d.result
+	if d.attr != nil {
+		s.attrs[d.job.key] = *d.attr
+		for tree, r := range d.attr.checks {
+			s.memo[tree] = r
+		}
+		return
+	}
+	if d.job.attr == nil {
+		s.memo[d.job.key] = d.result
+	}
+}
+
+// allInFailed reports whether the current all-in merge was checked and
+// failed (rather than couldn't be checked).
+func (s *scheduler) allInFailed(m *matrix) bool {
+	if m.allIn.tree == "" {
+		return false
+	}
+	r, status := s.lookup(m.allIn.tree)
+	return status == checked && !r.passed && r.failed == ""
+}
+
+// attribution returns the input for attributing the current all-in failure,
+// or nil when there's no failure to attribute yet: the all-in check must
+// have failed, and every member's base cell must be known (SPEC §6.6 step 1).
+func (s *scheduler) attribution(m *matrix) *attrJob {
+	r, _ := s.lookup(m.allIn.tree)
+	if s.failTree != m.allIn.tree {
+		// A new failure: the budget counts check runs from here on.
+		s.failTree, s.runsSinceFail = m.allIn.tree, 0
+	}
+	a := &attrJob{
+		base: m.base, baseName: s.e.cfg.Base, members: m.allIn.members, allIn: r,
+		snaps: map[string]string{}, labels: map[string]string{}, baseFails: map[string]bool{},
+		budget: max(0, s.e.cfg.MaxAttributionChecks-s.runsSinceFail),
+		known:  maps.Clone(s.memo),
+	}
+	for _, id := range m.allIn.members {
+		br, st := s.lookup(m.bases[id].tree)
+		if st != checked {
+			return nil
+		}
+		a.snaps[id], a.labels[id], a.baseFails[id] = s.agents[id].snapshot, s.label(id), !br.passed
+	}
+	return a
 }
 
 // stopJobs cancels every job and waits for running ones to report back, so
