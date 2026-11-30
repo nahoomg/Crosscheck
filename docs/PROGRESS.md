@@ -24,3 +24,12 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
 - **Open issues:** GitHub tasks (repo, merge settings, PR, CI run, branch protection) are deferred until the human asks.
 - **Usage:** not limited.
 - **Exact next step:** Phase 1, `internal/gitx/run.go`.
+
+### 2026-11-30 — Phase 1: gitx plumbing and snapshots — session 1
+- **Done:** safe git runner, `Open` and the version check (`4afdd7d`); `internal/testutil` (`f141392`); worktree list and porcelain v2 status parsing, plus `Fingerprint` (`305d7e5`); `Snapshot` through a temporary index, and `CommitTree` (`1f36d0e`); `MergeTree`, `MergeBase`, `IsAncestor`, `RevParse` and `UpdateRefCAS` (`0698bcc`); benchmarks (`c4142f5`); `gitx.Agents`, the AC1.4 filter (`f6d709c`).
+- **Verification:** `go test ./internal/gitx ./internal/testutil -race -count=1 -v`: all 21 tests pass. Benchmarks on a 5,000-file repo (i9-13900H, `-benchtime 5x` and `20x`): `BenchmarkSnapshot` 26–68 ms/op against the ≤ 300 ms target; `BenchmarkMergeTree` 2.6–2.9 ms/op against ≤ 150 ms.
+- **Decisions and why:** status runs with `--branch`, so one process returns HEAD and the changed paths. The index copy keeps the source's modification time, so git's racy-entry checks behave as on the original. `commit-tree` always gets `--no-gpg-sign`, so a user's signing config can't change snapshot SHAs. Inherited `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_COMMON_DIR` and `GIT_PREFIX` are dropped, so git always acts on the directory it's given. `RevParse` resolves to a commit (`<rev>^{commit}`).
+- **Deviations from the spec:** `CommitTree` landed with snapshots, which need it, so commit 5's message names `rev-parse` instead of `commit-tree`. One extra commit adds `gitx.Agents` and `TestAC1_4_AgentsSkipLanesAndBase` for the filtering half of AC1.4; Phase 4's discovery uses it.
+- **Open issues:** none.
+- **Usage:** not limited.
+- **Exact next step:** Phase 2, `internal/config`.

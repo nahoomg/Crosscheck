@@ -100,23 +100,23 @@ Each `feat` commit includes the tests for what it adds.
 **Goal:** every git operation Crosscheck needs, tested against real repos. Timings are measured now, because snapshot and merge speed are the main technical risk.
 
 **Tasks**
-- [ ] `internal/gitx/run.go`: one helper that runs git with `GIT_OPTIONAL_LOCKS=0`, `LC_ALL=C` and `GIT_TERMINAL_PROMPT=0`. It returns stdout, or an error carrying the subcommand and trimmed stderr. Export it as `Command`.
-- [ ] `Open`:
+- [x] `internal/gitx/run.go`: one helper that runs git with `GIT_OPTIONAL_LOCKS=0`, `LC_ALL=C` and `GIT_TERMINAL_PROMPT=0`. It returns stdout, or an error carrying the subcommand and trimmed stderr. Export it as `Command`.
+- [x] `Open`:
   - parse `git version`, and return `ErrGitTooOld` below 2.38;
   - find the common dir with `git rev-parse --git-common-dir`, made absolute.
-- [ ] `internal/testutil`, built on `gitx.Command`:
+- [x] `internal/testutil`, built on `gitx.Command`:
   - `NewRepo(t)`
   - `AddWorktree(t, repo, branch)`
   - `WriteFile`
   - `Commit`
   - the git environment from SPEC §9.1
-- [ ] `Worktrees`, parsing `git worktree list --porcelain -z`.
-- [ ] `Status`, parsing `git status --porcelain=v2 -z --untracked-files=all`.
-- [ ] `Fingerprint` (SPEC §6.2).
-- [ ] `Snapshot` (SPEC §6.3), including the index-copy fast path and its fallback.
-- [ ] Wrappers for `MergeTree`, `CommitTree`, `MergeBase` and `RevParse`.
-- [ ] `UpdateRefCAS`: runs `git update-ref <ref> <new> <old>`, and maps git's "but expected" error to `ErrRefMoved`.
-- [ ] Benchmarks `BenchmarkSnapshot` and `BenchmarkMergeTree` on a generated 5,000-file repo:
+- [x] `Worktrees`, parsing `git worktree list --porcelain -z`.
+- [x] `Status`, parsing `git status --porcelain=v2 -z --untracked-files=all`.
+- [x] `Fingerprint` (SPEC §6.2).
+- [x] `Snapshot` (SPEC §6.3), including the index-copy fast path and its fallback.
+- [x] Wrappers for `MergeTree`, `CommitTree`, `MergeBase` and `RevParse`.
+- [x] `UpdateRefCAS`: runs `git update-ref <ref> <new> <old>`, and maps git's "but expected" error to `ErrRefMoved`.
+- [x] Benchmarks `BenchmarkSnapshot` and `BenchmarkMergeTree` on a generated 5,000-file repo:
   - record the results in PROGRESS against SPEC §7;
   - if either misses its target by more than 2×, tell the human before Phase 2.
 
