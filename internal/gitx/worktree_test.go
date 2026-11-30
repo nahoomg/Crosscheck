@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -180,5 +181,48 @@ func TestFingerprintChangesOnEdit(t *testing.T) {
 	testutil.Commit(t, repo.Dir, "commit a")
 	if got := fp(); got == clean || got == edited {
 		t.Fatal("a new HEAD didn't change the fingerprint")
+	}
+}
+
+func TestAC1_4_AgentsSkipLanesAndBase(t *testing.T) {
+	repo := testutil.NewRepo(t)
+	r := open(t, repo.Dir)
+	lanes := filepath.Join(r.StateDir(), "lanes")
+	a := testutil.AddWorktree(t, repo, "feat-a")
+	lane := filepath.Join(lanes, "1")
+	testutil.Git(t, repo.Dir, "worktree", "add", "-q", "--detach", lane)
+	testutil.Git(t, repo.Dir, "worktree", "lock", "--reason", "crosscheck lane", lane)
+	detached := filepath.Join(repo.Root, "spike")
+	testutil.Git(t, repo.Dir, "worktree", "add", "-q", "--detach", detached)
+
+	wts, err := r.Worktrees(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, w := range gitx.Agents(wts, lanes, "main") {
+		got = append(got, w.Path)
+	}
+	if want := []string{a, detached}; !slices.Equal(got, want) {
+		t.Fatalf("agents = %q, want %q", got, want)
+	}
+
+	// With base checked out in a linked worktree, the main worktree is an agent.
+	testutil.Git(t, repo.Dir, "switch", "-q", "-c", "feat-main")
+	testutil.Git(t, a, "switch", "-q", "main")
+	wts, err = r.Worktrees(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got = got[:0]
+	for _, w := range gitx.Agents(wts, lanes, "main") {
+		got = append(got, w.Path)
+	}
+	if want := []string{repo.Dir, detached}; !slices.Equal(got, want) {
+		t.Fatalf("agents with base in a linked worktree = %q, want %q", got, want)
+	}
+	bare := []gitx.Worktree{{Path: "/srv/x.git", Bare: true}, {Path: "/tmp/gone", Prunable: true}}
+	if agents := gitx.Agents(bare, lanes, "main"); len(agents) != 0 {
+		t.Fatalf("bare and prunable entries became agents: %+v", agents)
 	}
 }

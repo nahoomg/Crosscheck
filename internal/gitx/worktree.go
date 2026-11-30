@@ -44,6 +44,26 @@ func Short(sha string) string {
 	return sha
 }
 
+// Agents returns the worktrees that are agents (SPEC §6.1): all of them
+// except bare and prunable entries, lanes under lanesDir, and any worktree
+// with the base branch checked out.
+func Agents(wts []Worktree, lanesDir, base string) []Worktree {
+	var agents []Worktree
+	for _, w := range wts {
+		if w.Bare || w.Prunable || w.Branch == base || within(w.Path, lanesDir) {
+			continue
+		}
+		agents = append(agents, w)
+	}
+	return agents
+}
+
+// within reports whether path is dir or inside it.
+func within(path, dir string) bool {
+	rel, err := filepath.Rel(dir, path)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, "../")
+}
+
 // Worktrees lists the repository's worktrees, including the main one.
 func (r *Repo) Worktrees(ctx context.Context) ([]Worktree, error) {
 	out, err := run(ctx, r.top, nil, "worktree", "list", "--porcelain", "-z")
