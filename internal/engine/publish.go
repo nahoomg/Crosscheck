@@ -15,6 +15,7 @@ func (s *scheduler) buildState(ctx context.Context, m *matrix) state.State {
 		Base:    state.Base{Name: s.e.cfg.Base, SHA: s.baseSHA},
 		AllIn:   s.buildAllIn(m),
 		Cells:   s.buildCells(ctx, m),
+		Briefs:  slices.Clone(s.briefs),
 		Errors:  slices.Clone(s.errs),
 	}
 	for _, id := range s.order {
@@ -50,14 +51,17 @@ func (s *scheduler) buildAllIn(m *matrix) state.AllIn {
 		}
 	}
 	// Keep the time of the last change, like cells do.
-	if s.published != nil {
-		old := s.published.AllIn
+	last := s.published
+	if last == nil {
+		last = s.prev
+	}
+	a.UpdatedAt = now()
+	if last != nil {
+		old := last.AllIn
 		a.UpdatedAt = old.UpdatedAt
 		if !reflect.DeepEqual(old, a) {
 			a.UpdatedAt = now()
 		}
-	} else {
-		a.UpdatedAt = now()
 	}
 	return a
 }

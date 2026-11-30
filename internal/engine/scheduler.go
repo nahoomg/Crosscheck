@@ -2,7 +2,9 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"slices"
 	"strings"
 	"time"
@@ -51,6 +53,9 @@ type scheduler struct {
 	results   chan jobDone
 
 	lastDiscoverErr string // so a persistent discovery error is reported once
+
+	prev   *state.State  // the state found at startup (SPEC §5.4)
+	briefs []state.Brief // carried over from prev, then appended to
 }
 
 func (e *Engine) newScheduler() *scheduler {
@@ -68,6 +73,24 @@ func (e *Engine) newScheduler() *scheduler {
 		// Workers never block on send, even while the scheduler stops.
 		freeLanes: laneNames(e.cfg.Lanes),
 		results:   make(chan jobDone, lane.MaxLanes),
+	}
+}
+
+// loadPrevious reads the state file left by an earlier run, so its briefs
+// survive and later cycles are judged against it (SPEC §5.4). A missing or
+// unreadable file, or another version, starts afresh.
+func (s *scheduler) loadPrevious() {
+	st, err := s.e.store.Read()
+	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			s.e.log.Warn("ignoring the previous state file", "err", err)
+		}
+		return
+	}
+	s.prev = &st
+	s.briefs = slices.Clone(st.Briefs)
+	for _, c := range st.Cells {
+		s.cells[pairKey{c.A, c.B}] = c
 	}
 }
 

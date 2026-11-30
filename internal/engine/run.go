@@ -11,6 +11,7 @@ import (
 // writes the state file. Tests and watch --once use it.
 func (e *Engine) Tick(ctx context.Context) error {
 	s := e.newScheduler()
+	s.loadPrevious()
 	if err := s.discover(ctx, nil); err != nil {
 		return err
 	}
@@ -39,6 +40,7 @@ func (e *Engine) Run(ctx context.Context) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	s := e.newScheduler()
+	s.loadPrevious()
 	var watchers sync.WaitGroup
 	start := func(a *agent) {
 		wctx, stop := context.WithCancel(ctx)
