@@ -1,6 +1,12 @@
 package gitx
 
+import "context"
+
 // Exports for the external test package.
+
+func (r *Repo) SnapshotFrom(ctx context.Context, wt Worktree, msg, srcIndex string) (string, error) {
+	return r.snapshot(ctx, wt, msg, srcIndex)
+}
 
 func ParseWorktrees(out string) ([]Worktree, error) { return parseWorktrees(out) }
 
