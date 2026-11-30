@@ -78,3 +78,12 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
 - **Open issues:** none.
 - **Usage:** not limited.
 - **Exact next step:** Phase 7, the TUI (`internal/tui`), after reading Bubble Tea v2's `UPGRADE_GUIDE_V2.md`.
+
+### 2026-11-30 — Phase 7: TUI dashboard — session 1
+- **Done:** `Engine.Recheck` (`36b0dd0`); the pure `render` with matrix, detail panel, help, errors and narration (`dd22bd4`); the Bubble Tea v2 model with keys, the state subscription and a 1 s clock (`5ece676`); new subscribers receive the latest state at once (`581fe01`); `watch` starts the TUI and logs to `crosscheck.log` (`e8e6988`).
+- **Verification:** `go test ./internal/tui ./internal/engine -race -count=1 -v`: all tests pass; `TestRerenderOnStateUpdate` logs a redraw about 100 ms after a state update (AC5.2: 200 ms). Manual check, run with `script` because no human terminal was attached: `crosscheck watch` drew the dashboard in a 100×30 pseudo-terminal, the feat-a × feat-b cell turned red 1.45 s after `rename` and `use-old`, and SIGTERM exited 0.
+- **Decisions and why:** read `UPGRADE_GUIDE_V2.md` first, as CLAUDE.md asks; Bubble Tea v2.1.3 and Lip Gloss v2.1.1. Redraws are capped with `tea.WithFPS(10)` (SPEC §7). The selection is shown in reverse video, which NO_COLOR allows; NO_COLOR removes colours only. The detail panel is open by default. Each side's changed files come from its base cell. "N checks running" is estimated from the cells (all-in, base cells being checked, attribution), because the state file doesn't count jobs. `Subscribe` now replays the latest state, so the dashboard never waits for the next change to draw. The `L` key and its footer entry arrive with landing in Phase 8.
+- **Deviations from the spec:** one extra commit, `feat(engine): give new subscribers the latest state`. `TestRecheckResnapshots` tells checked commits apart by content, because watchers report in any order.
+- **Open issues:** none.
+- **Usage:** not limited.
+- **Exact next step:** Phase 8, `Engine.Land`.
