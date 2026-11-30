@@ -27,4 +27,4 @@ text conflict in lib/user.sh
 
 error: feat-d: worktree vanished · older problem
 Merged, they fail. feat-b gets this brief on its next tool call.
-── ←↑↓→/hjkl move · enter details · r recheck · q quit ──
+── ←↑↓→/hjkl move · enter details · r recheck · L land row branch · q quit ──
