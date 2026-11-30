@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"context"
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -56,5 +58,24 @@ func TestStartupIgnoresUnknownVersion(t *testing.T) {
 	}
 	if time.Since(st.UpdatedAt) > time.Minute {
 		t.Fatal("state not rewritten")
+	}
+}
+
+func TestCancelledTickWritesNothing(t *testing.T) {
+	repo := testutil.NewRepo(t)
+	testutil.AddWorktree(t, repo, "feat-a")
+	e := newEngine(t, repo.Dir, testConfig())
+	first := tick(t, e)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := e.Tick(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", err)
+	}
+	after, err := e.store.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !after.UpdatedAt.Equal(first.UpdatedAt) || len(after.Errors) != 0 {
+		t.Fatalf("a cancelled tick wrote state: %+v", after.Errors)
 	}
 }
