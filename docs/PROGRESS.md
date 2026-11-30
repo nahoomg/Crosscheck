@@ -96,3 +96,12 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
 - **Open issues:** none.
 - **Usage:** not limited.
 - **Exact next step:** Phase 9, `crosscheck demo`.
+
+### 2026-11-30 — Phase 9: demo command and end-to-end test — session 1
+- **Done:** `crosscheck demo [--keep] [--headless]` with the SPEC §4.7 director, plus the dashboard's narration line and cell selection (`484240d`); `internal/e2e` (`1804fd8`); `demo/crosscheck.tape` (`f61d0d4`).
+- **Verification:** `make e2e`: `--- PASS: TestE2EMainFlow`, all eight SPEC §12.3 steps against a freshly built binary. `./bin/crosscheck demo --headless`: the nine narration lines in order, ending with `Demo finished.`, exit 0 after 26 s. `TestAC5_8_DemoHeadlessFinishes`: the red cell after 11 s (limit 30 s), finished after 25 s, temp repository removed. The dashboard tour also ran to "Demo finished." in a 100×30 pseudo-terminal; `q` exited 0.
+- **Decisions and why:** the director waits for the first all-in pass before the "+3 s" rename, so the dashboard starts green and the change is visible; the red cell still comes about 11 s in. The director drives the UI through an interface (`Narrate`, `Select`): `tui.Dashboard` implements it, and so does `demo.Lines` for `--headless`. The CLI's engine adapter serves both the TUI and the demo, so neither imports the engine. A stuck step quits the dashboard and exits 1, naming the step. `TestAC5_8` is skipped with `-short`, because the tour takes about 25 s.
+- **Deviations from the spec:** none.
+- **Open issues:** the README GIF isn't recorded. VHS, ttyd and ffmpeg aren't installed, and installing them needs the human's approval. To record it: install VHS, then run `make build && vhs demo/crosscheck.tape && cp demo/out/crosscheck.gif docs/crosscheck.gif`.
+- **Usage:** not limited.
+- **Exact next step:** Phase 10, hardening with `go test -race -count=5 ./...`.

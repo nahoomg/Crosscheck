@@ -451,12 +451,12 @@ Each `feat` commit includes the tests for what it adds.
 **Goal:** anyone reaches the magic moment in 30 seconds with only git installed, and the main flow is proven end to end.
 
 **Tasks**
-- [ ] `crosscheck demo [--keep] [--headless]` (SPEC §4.7):
+- [x] `crosscheck demo [--keep] [--headless]` (SPEC §4.7):
   - the temp repo, the engine, and the TUI with a narration line (plain lines with `--headless`);
   - the timeline, the 30 s waits, and cleanup;
   - `internal/demo` declares the engine interface it needs (subscribe, land).
-- [ ] `internal/e2e/e2e_test.go`: build the binary into `t.TempDir()`, then run SPEC §12.3 steps 1–8 against it, asserting every expected output.
-- [ ] `demo/crosscheck.tape` for VHS. Install VHS by following its README; it needs `ttyd` and `ffmpeg`.
+- [x] `internal/e2e/e2e_test.go`: build the binary into `t.TempDir()`, then run SPEC §12.3 steps 1–8 against it, asserting every expected output.
+- [x] `demo/crosscheck.tape` for VHS. *(GIF not recorded: VHS, ttyd and ffmpeg aren't installed here; the human records it, see PROGRESS.)* Install VHS by following its README; it needs `ttyd` and `ffmpeg`.
   1. Record `crosscheck demo` at 1200×700 to `demo/out/crosscheck.gif`.
   2. Copy the final GIF to `docs/crosscheck.gif`.
   3. If VHS can't run here, tell the human; they'll record the GIF by hand.
