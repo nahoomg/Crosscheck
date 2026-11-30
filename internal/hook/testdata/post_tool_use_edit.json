@@ -1,0 +1,18 @@
+{
+  "session_id": "abc123",
+  "transcript_path": "/home/me/.claude/projects/app/abc123.jsonl",
+  "cwd": "{{CWD}}",
+  "permission_mode": "default",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Edit",
+  "tool_input": {
+    "file_path": "{{FILE}}",
+    "old_string": "user_email",
+    "new_string": "user_primary_email"
+  },
+  "tool_response": {
+    "filePath": "{{FILE}}",
+    "success": true
+  },
+  "tool_use_id": "toolu_01ABC"
+}
