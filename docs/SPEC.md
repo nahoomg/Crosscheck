@@ -276,7 +276,7 @@ feat-c ↓      ✓             ⚠ text        ✓ base
 sh check.sh (exit 127)
 bin/invoice.sh: 4: user_email: not found
 feat-a changed: lib/user.sh, bin/welcome.sh · feat-b changed: bin/invoice.sh
-── ←↑↓→/hjkl move · enter details · r recheck · l land row branch · q quit ──
+── ←↑↓→/hjkl move · enter details · r recheck · L land row branch · q quit ──
 ```
 
 **Cell glyphs:**
@@ -297,7 +297,9 @@ feat-a changed: lib/user.sh, bin/welcome.sh · feat-b changed: bin/invoice.sh
 - Respect `NO_COLOR`.
 - Before the first cycle finishes, show `Taking first snapshots`.
 - Show engine errors in the footer, in red, one line, newest first.
-- `l` asks `Land feat-a into main? y/N` before doing anything.
+- `L` (Shift+L) asks `Land feat-a into main? y/N` before doing anything. Plain `l` moves right.
+- `r` rechecks the agents of the selected cell: both branches for a pair cell, one for a base cell.
+- `?` toggles a help panel that lists the keys and glyphs.
 - In `crosscheck demo`, a narration line sits above the footer.
 
 ### 4.6 State file: `<git-common-dir>/crosscheck/state.json`
@@ -737,14 +739,15 @@ formatters:
 
 ```make
 GOLANGCI_LINT_VERSION := v2.15.0
-TOOLS := $(CURDIR)/bin/tools
+# Relative, because make splits words on spaces and a checkout path can contain them.
+TOOLS := bin/tools
 GOLANGCI_LINT := $(TOOLS)/golangci-lint
 
 .PHONY: tools build test vet lint fmt check e2e
 
 # Always reinstalls, so a version bump takes effect.
 tools:
-	GOBIN=$(TOOLS) go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
+	GOBIN="$(CURDIR)/$(TOOLS)" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
 
 # Installs on first use.
 $(GOLANGCI_LINT):
@@ -899,13 +902,13 @@ Two follow-ups:
 **Release binary (one step):**
 
 ```bash
-mkdir -p ~/.local/bin && curl -fsSL https://github.com/<owner>/crosscheck/releases/latest/download/crosscheck_linux_amd64.tar.gz | tar -xz -C ~/.local/bin crosscheck
+mkdir -p ~/.local/bin && curl -fsSL https://github.com/natnex/crosscheck/releases/latest/download/crosscheck_linux_amd64.tar.gz | tar -xz -C ~/.local/bin crosscheck
 ```
 
 **With a Go toolchain:**
 
 ```bash
-go install github.com/<owner>/crosscheck/cmd/crosscheck@latest
+go install github.com/natnex/crosscheck/cmd/crosscheck@latest
 ```
 
 **Then:**
@@ -914,15 +917,23 @@ go install github.com/<owner>/crosscheck/cmd/crosscheck@latest
 crosscheck demo
 ```
 
-**Homebrew (optional, Phase 10):** `brew install <owner>/tap/crosscheck`.
+**Homebrew:** not in v1 (§11). A tap stays on the stretch list (§3.2).
 
-`<owner>` is the GitHub login. The first session replaces every `<owner>` in this file with it (§11).
+The GitHub owner is `natnex` (§11).
 
-## 11. Decisions to confirm in the first session
-1. **Product name.** Check that `crosscheck` is free as a repo name under your GitHub account, and as a Homebrew formula name. If it's taken, choose a new name now; everything else follows it.
-2. **GitHub owner and visibility.** The owner comes from `gh api user --jq .login`; replace every `<owner>` in this spec with it. The repo is public.
-3. **Homebrew tap.** Either create a `<owner>/homebrew-tap` repo and a `HOMEBREW_TAP_GITHUB_TOKEN` secret in Phase 10, or ship without Homebrew.
-4. **Default lanes.** `lanes = 1` by default, so concurrent checks never fight over ports or caches. Users opt in to more.
+## 11. Decisions (resolved 2026-11-30)
+1. **Product name:** `crosscheck`. Whether the name is free on GitHub is checked when the repo is created (see 2).
+2. **GitHub owner and visibility:** owner `natnex`, module path `github.com/natnex/crosscheck`, and the repo will be public. The human chose to build locally first. Creating the repo, opening PRs, running CI and protecting main wait until the human asks. Until then, each phase branch is merged into local main with `git merge --no-ff`, which matches GitHub's **Create a merge commit**.
+3. **Homebrew tap:** not in v1.
+4. **Default lanes:** `lanes = 1`, so concurrent checks never fight over ports or caches. Users opt in to more.
+
+### 11.1 Clarifications found while reading the spec
+- **TUI keys.** `l` can't both move right (AC5.2) and land (§4.5). It moves right; `L` (Shift+L) lands. `r` rechecks the selected cell's agents, and `?` toggles a help panel (§4.5).
+- **Makefile paths.** The local checkout's path contains a space, and make splits words on spaces. §9.3 uses a relative tools path and quotes `GOBIN`, which behaves the same in CI.
+- **Missing config.** `watch` and `land` need `.crosscheck.toml`. Without it they exit 2 and point to `crosscheck init`, because Crosscheck only runs commands from that file (§7).
+- **Cell summaries for kinds without a check.** `text_conflict`: `text conflict in <files>`. `unknown`: why there's no result, for example `not checked: feat-c was left out of the all-in merge`.
+- **Errors in state.** Each `errors` entry is `{"at": "<RFC 3339>", "message": "<text>"}`, oldest first.
+- **Base cell, behind.** `behind` compares the agent's HEAD with the base tip (`git merge-base --is-ancestor`), as AC2.3 says. The snapshot isn't involved.
 
 ## 12. End-to-end verification scenario (proves the MVP)
 

@@ -26,7 +26,7 @@ The cut line is in SPEC §3.4.
 1. `make check` passes.
 2. The phase's verification commands have run, and their output is in the PR.
 3. The reviewer subagent finds no correctness gaps.
-4. A PR is open.
+4. A PR is open. While the repo is local-only (SPEC §11), the phase branch is merged into local main with `git merge --no-ff` instead.
 5. PLAN and PROGRESS are updated.
 
 Each `feat` commit includes the tests for what it adds.
@@ -44,10 +44,10 @@ Each `feat` commit includes the tests for what it adds.
   - `gh auth status`
   - `jq --version`
   - `make --version`
-- [ ] Create the GitHub repo and push main, using the confirmed name: `gh repo create crosscheck --public --source . --remote origin --push`.
-- [ ] Allow merge commits only: `gh repo edit --enable-merge-commit --enable-squash-merge=false --enable-rebase-merge=false --delete-branch-on-merge`.
+- [ ] Create the GitHub repo and push main, using the confirmed name: `gh repo create crosscheck --public --source . --remote origin --push`. *(Deferred: local-only until the human asks, SPEC §11.)*
+- [ ] Allow merge commits only: `gh repo edit --enable-merge-commit --enable-squash-merge=false --enable-rebase-merge=false --delete-branch-on-merge`. *(Deferred, SPEC §11.)*
 - [ ] `git switch -c phase-0-scaffold`
-- [ ] `go mod init "github.com/$(gh api user --jq .login)/crosscheck"`, then `go mod edit -go=1.26.0`.
+- [ ] `go mod init github.com/natnex/crosscheck`, then `go mod edit -go=1.26.0`.
 - [ ] `cmd/crosscheck/main.go`:
   - `var version, commit, date = "dev", "none", "unknown"`;
   - `ctx` from `signal.NotifyContext` (SIGINT, SIGTERM);
@@ -55,14 +55,14 @@ Each `feat` commit includes the tests for what it adds.
 - [ ] `internal/cli`: `Run` as in SPEC §5.2, a `version` subcommand, usage text, and exit 2 for unknown commands.
 - [ ] Add these exactly as written in the SPEC: `Makefile` (§9.3), `.golangci.yml` (§9.2) and `.github/workflows/ci.yml` (§9.4).
 - [ ] Docs and repo files:
-  - LICENSE: MIT, 2026, with the name from `gh api user --jq '.name // .login'`
+  - LICENSE: MIT, 2026, natnex
   - README stub: a one-sentence pitch and status "in development"
   - CONTRIBUTING.md
   - CHANGELOG.md: Keep a Changelog, with an `Unreleased` section
   - `.editorconfig`
 - [ ] `docs/adr/0002-use-stdlib-flag-for-the-cli.md` from the template.
-- [ ] Push, open the PR, and wait for CI to pass.
-- [ ] Protect main. CI must have passed once first, so GitHub knows the `ci` check:
+- [ ] Push, open the PR, and wait for CI to pass. *(Deferred, SPEC §11.)*
+- [ ] Protect main. CI must have passed once first, so GitHub knows the `ci` check. *(Deferred, SPEC §11.)*
   ```bash
   gh api -X PUT "repos/{owner}/{repo}/branches/main/protection" --input - <<'EOF'
   {"required_status_checks":{"strict":true,"contexts":["ci"]},"enforce_admins":true,"required_pull_request_reviews":null,"restrictions":null,"allow_force_pushes":false,"allow_deletions":false}
@@ -71,10 +71,10 @@ Each `feat` commit includes the tests for what it adds.
 
 **Acceptance criteria**
 - `make check` exits 0 locally.
-- CI is green on the PR, including the `ci` job.
+- CI is green on the PR, including the `ci` job. *(Deferred, SPEC §11.)*
 - `./bin/crosscheck version` prints `crosscheck dev (commit none, built unknown)`.
 - An unknown subcommand prints usage to stderr and exits 2.
-- main requires the `ci` check, and the repo allows merge commits only.
+- main requires the `ci` check, and the repo allows merge commits only. *(Deferred, SPEC §11.)*
 
 **Tests to add:** `TestVersionOutput` and `TestUnknownCommandExits2` in `internal/cli/cli_test.go`.
 
