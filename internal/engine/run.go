@@ -17,6 +17,12 @@ func (e *Engine) Tick(ctx context.Context) error {
 	}
 	s.snapshotNow(ctx)
 	for {
+		// Planning with a cancelled context would record every git call as
+		// failed; stop instead, without writing.
+		if ctx.Err() != nil {
+			s.stopJobs()
+			return ctx.Err()
+		}
 		m := s.plan(ctx)
 		if len(s.jobs) == 0 {
 			err := s.publish(s.buildState(ctx, m))
@@ -64,11 +70,13 @@ func (e *Engine) Run(ctx context.Context) error {
 	ticker := time.NewTicker(e.cfg.Poll)
 	defer ticker.Stop()
 	for {
-		m := s.plan(ctx)
-		if err := s.publish(s.buildState(ctx, m)); err != nil {
-			e.log.Error("writing the state file", "err", err)
+		if ctx.Err() == nil {
+			m := s.plan(ctx)
+			if err := s.publish(s.buildState(ctx, m)); err != nil {
+				e.log.Error("writing the state file", "err", err)
+			}
+			s.pruneCaches()
 		}
-		s.pruneCaches()
 		select {
 		case <-ctx.Done():
 			s.stopJobs()
