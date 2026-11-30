@@ -13,23 +13,27 @@ import (
 	"github.com/nahoomg/crosscheck/internal/state"
 )
 
-// fail prints err and returns the exit code it maps to (SPEC §4.1 and §7).
+// fail prints err and returns the exit code it maps to.
 func (e *env) fail(err error) int {
-	code := exitFailure
-	switch {
-	case errors.Is(err, gitx.ErrGitTooOld), errors.Is(err, gitx.ErrNotARepo), errors.Is(err, state.ErrUnknownVersion):
-		code = exitEnv
-	case errors.Is(err, config.ErrInvalid):
-		code = exitUsage
-	case errors.Is(err, engine.ErrWatchRunning):
-		code = exitEnv
-	}
 	msg := err.Error()
 	if !strings.HasPrefix(msg, "crosscheck") {
 		msg = "crosscheck: " + msg
 	}
 	fprintf(e.io.Err, "%s\n", msg)
-	return code
+	return exitCodeFor(err)
+}
+
+// exitCodeFor maps an error to an exit code (SPEC §4.1 and §7): 3 for
+// environment problems, 2 for bad configuration, 1 for everything else.
+func exitCodeFor(err error) int {
+	switch {
+	case errors.Is(err, gitx.ErrGitTooOld), errors.Is(err, gitx.ErrNotARepo),
+		errors.Is(err, state.ErrUnknownVersion), errors.Is(err, engine.ErrWatchRunning):
+		return exitEnv
+	case errors.Is(err, config.ErrInvalid):
+		return exitUsage
+	}
+	return exitFailure
 }
 
 // openRepo locates the repository containing the working directory.
