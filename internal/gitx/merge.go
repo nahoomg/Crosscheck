@@ -1,0 +1,95 @@
+package gitx
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+)
+
+// ErrRefMoved means a compare-and-swap ref update failed because the ref no
+// longer had the expected value.
+var ErrRefMoved = errors.New("ref moved")
+
+// MergeResult is the outcome of an in-memory merge.
+type MergeResult struct {
+	Tree      string   // the merged tree; with conflicts it contains markers
+	Clean     bool     // false when there are text conflicts
+	Conflicts []string // conflicted paths, in git's order
+}
+
+// MergeTree merges two commits in memory with `git merge-tree --write-tree`,
+// without touching any worktree or index.
+func (r *Repo) MergeTree(ctx context.Context, ours, theirs string) (MergeResult, error) {
+	out, err := run(ctx, r.top, nil, "merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", ours, theirs)
+	if err != nil && exitCode(err) != 1 {
+		return MergeResult{}, fmt.Errorf("merging %s and %s: %w", Short(ours), Short(theirs), err)
+	}
+	return parseMergeTree(string(out), err == nil)
+}
+
+// parseMergeTree parses merge-tree's -z --name-only output: the tree, then
+// one NUL-terminated path per conflicted file.
+func parseMergeTree(out string, clean bool) (MergeResult, error) {
+	fields := strings.Split(out, "\x00")
+	if len(fields) == 0 || fields[0] == "" {
+		return MergeResult{}, fmt.Errorf("parsing merge-tree output %q", out)
+	}
+	res := MergeResult{Tree: fields[0], Clean: clean}
+	if clean {
+		return res, nil
+	}
+	seen := map[string]bool{}
+	for _, p := range fields[1:] {
+		if p != "" && !seen[p] {
+			seen[p] = true
+			res.Conflicts = append(res.Conflicts, p)
+		}
+	}
+	return res, nil
+}
+
+// MergeBase returns the best common ancestor of two commits.
+func (r *Repo) MergeBase(ctx context.Context, a, b string) (string, error) {
+	sha, err := line(ctx, r.top, nil, "merge-base", a, b)
+	if err != nil {
+		return "", fmt.Errorf("finding the merge base of %s and %s: %w", Short(a), Short(b), err)
+	}
+	return sha, nil
+}
+
+// IsAncestor reports whether commit a is an ancestor of (or equal to) b.
+func (r *Repo) IsAncestor(ctx context.Context, a, b string) (bool, error) {
+	_, err := run(ctx, r.top, nil, "merge-base", "--is-ancestor", a, b)
+	switch {
+	case err == nil:
+		return true, nil
+	case exitCode(err) == 1:
+		return false, nil
+	default:
+		return false, fmt.Errorf("comparing %s with %s: %w", Short(a), Short(b), err)
+	}
+}
+
+// RevParse resolves a revision to a commit SHA.
+func (r *Repo) RevParse(ctx context.Context, rev string) (string, error) {
+	sha, err := line(ctx, r.top, nil, "rev-parse", "--verify", "--quiet", "--end-of-options", rev+"^{commit}")
+	if err != nil {
+		return "", fmt.Errorf("resolving %s: %w", rev, err)
+	}
+	return sha, nil
+}
+
+// UpdateRefCAS moves ref to newSHA only if it still points at oldSHA. It
+// returns an error wrapping ErrRefMoved when the ref has moved.
+func (r *Repo) UpdateRefCAS(ctx context.Context, ref, newSHA, oldSHA string) error {
+	_, err := run(ctx, r.top, nil, "update-ref", ref, newSHA, oldSHA)
+	if err == nil {
+		return nil
+	}
+	var ge *Error
+	if errors.As(err, &ge) && strings.Contains(ge.Stderr, "but expected") {
+		return fmt.Errorf("updating %s: %w: %w", ref, ErrRefMoved, err)
+	}
+	return fmt.Errorf("updating %s: %w", ref, err)
+}
