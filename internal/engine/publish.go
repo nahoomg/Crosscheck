@@ -1,0 +1,51 @@
+package engine
+
+import (
+	"context"
+	"reflect"
+	"slices"
+
+	"github.com/nahoomg/crosscheck/internal/state"
+)
+
+// buildState assembles the state file from the scheduler's knowledge.
+func (s *scheduler) buildState(ctx context.Context, m *matrix) state.State {
+	st := state.State{
+		Version: state.Version,
+		Base:    state.Base{Name: s.e.cfg.Base, SHA: s.baseSHA},
+		AllIn:   state.AllIn{Members: slices.Clone(m.allIn.members), Result: state.ResultUnknown},
+		Cells:   s.buildCells(ctx, m),
+		Errors:  slices.Clone(s.errs),
+	}
+	for _, id := range s.order {
+		a := s.agents[id]
+		activity := state.ActivityQuiet
+		if a.editing {
+			activity = state.ActivityEditing
+		}
+		st.Worktrees = append(st.Worktrees, state.Worktree{
+			ID: id, Path: a.wt.Path, Branch: a.wt.Branch, Head: a.wt.Head,
+			Snapshot: a.snapshot, Gen: a.gen, Activity: activity, Behind: s.behind(ctx, a.wt.Head),
+		})
+	}
+	return st
+}
+
+// publish writes st unless it equals the last state written, apart from its
+// timestamp.
+func (s *scheduler) publish(st state.State) error {
+	if s.published != nil && sameState(*s.published, st) {
+		return nil
+	}
+	st.UpdatedAt = now()
+	if err := s.e.store.Write(st); err != nil {
+		return err
+	}
+	s.published = &st
+	return nil
+}
+
+func sameState(a, b state.State) bool {
+	a.UpdatedAt, b.UpdatedAt = b.UpdatedAt, a.UpdatedAt
+	return reflect.DeepEqual(a, b)
+}
