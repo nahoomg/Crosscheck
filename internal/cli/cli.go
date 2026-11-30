@@ -53,6 +53,7 @@ func commands() []command {
 		{name: "hook", usage: "post-tool-use", short: "Claude Code PostToolUse hook (JSON on stdin and stdout)", run: runHook},
 		{name: "hook", usage: "stop [--block]", short: "Claude Code Stop hook", run: runHook},
 		{name: "hooks", usage: "print [--block]", short: "print settings.json, MCP and AGENTS.md snippets", run: runHooks},
+		{name: "mcp", short: "MCP server over stdio", run: runMCP},
 		{name: "demo", hidden: true, run: runDemo},
 		{name: "version", short: "print the version", run: runVersion},
 	}
