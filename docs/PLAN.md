@@ -152,16 +152,16 @@ Each `feat` commit includes the tests for what it adds.
 **Goal:** `.crosscheck.toml` loading and detection, the atomic state store, the `init`, `status` and `brief` commands, and the scripted demo steps that later phases verify against.
 
 **Tasks**
-- [ ] `internal/config`: types, defaults, `Load(path)`, `Validate` and `Detect(repoRoot)` (SPEC §4.2).
-- [ ] `internal/state`:
+- [x] `internal/config`: types, defaults, `Load(path)`, `Validate` and `Detect(repoRoot)` (SPEC §4.2).
+- [x] `internal/state`:
   - the types in SPEC §4.6;
   - a `Store` whose `Write` uses temp file, `fsync`, then `rename`, with mode 0600 and directory mode 0700; `Read` rejects unknown versions;
   - a brief ring of 50 and an error ring of 20;
   - delivered markers (`ReadDelivered`, `WriteDelivered`, both atomic).
-- [ ] `crosscheck init [--force]` (SPEC §4.1).
-- [ ] `crosscheck status [--json] [--worktree PATH]` and `crosscheck brief --worktree PATH [--json]`, reading the state file. The "no watch running" warning arrives with the watch lock in Phase 4.
-- [ ] `internal/demo`: the steps in SPEC §12.2 (`setup`, `rename`, `use-old`, `commit-a`, `fix-b`), with exactly the file contents shown there, plus the hidden `crosscheck demo step NAME DIR` command.
-- [ ] `docs/adr/0003-keep-engine-state-in-a-file.md`.
+- [x] `crosscheck init [--force]` (SPEC §4.1).
+- [x] `crosscheck status [--json] [--worktree PATH]` and `crosscheck brief --worktree PATH [--json]`, reading the state file. The "no watch running" warning arrives with the watch lock in Phase 4.
+- [x] `internal/demo`: the steps in SPEC §12.2 (`setup`, `rename`, `use-old`, `commit-a`, `fix-b`), with exactly the file contents shown there, plus the hidden `crosscheck demo step NAME DIR` command.
+- [x] `docs/adr/0003-keep-engine-state-in-a-file.md`.
 
 **Acceptance criteria**
 - An invalid duration in config exits 2, with a message naming the field.
