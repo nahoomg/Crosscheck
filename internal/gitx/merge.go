@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 )
 
@@ -92,4 +93,38 @@ func (r *Repo) UpdateRefCAS(ctx context.Context, ref, newSHA, oldSHA string) err
 		return fmt.Errorf("updating %s: %w: %w", ref, ErrRefMoved, err)
 	}
 	return fmt.Errorf("updating %s: %w", ref, err)
+}
+
+// ChangedFiles lists the paths commit changes relative to its merge base
+// with base: the files an agent touched, ignoring what base did since.
+// Renames are listed as a deletion and an addition.
+func (r *Repo) ChangedFiles(ctx context.Context, base, commit string) ([]string, error) {
+	out, err := run(ctx, r.top, nil, "diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", base+"..."+commit, "--")
+	if err != nil {
+		return nil, fmt.Errorf("listing files changed between %s and %s: %w", Short(base), Short(commit), err)
+	}
+	var files []string
+	for _, f := range strings.Split(string(out), "\x00") {
+		if f != "" {
+			files = append(files, f)
+		}
+	}
+	return files, nil
+}
+
+// LogSubjects returns up to n commit subjects in from..to, newest first.
+// With firstParent, merged branches contribute only their merge commit.
+func (r *Repo) LogSubjects(ctx context.Context, from, to string, n int, firstParent bool) ([]string, error) {
+	args := []string{"log", "--format=%s", "-n", strconv.Itoa(n)}
+	if firstParent {
+		args = append(args, "--first-parent")
+	}
+	out, err := line(ctx, r.top, nil, append(args, from+".."+to, "--")...)
+	if err != nil {
+		return nil, fmt.Errorf("reading commits between %s and %s: %w", Short(from), Short(to), err)
+	}
+	if out == "" {
+		return nil, nil
+	}
+	return strings.Split(out, "\n"), nil
 }

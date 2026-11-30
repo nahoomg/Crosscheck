@@ -31,10 +31,37 @@ type scheduler struct {
 	events  chan event
 	tokens  int
 	errs    []state.Error
+
+	// Caches of deterministic git results, keyed by the commits involved.
+	plans   int // counts plans, for pruning the caches
+	merges  map[string]*cached[gitx.MergeResult]
+	commits map[string]*cached[string]
+	behinds map[string]*cached[bool]
+	files   map[string]*cached[[]string]
+
+	published *state.State           // the last state written
+	cells     map[pairKey]state.Cell // the last cells built, for stable timestamps
 }
 
 func (e *Engine) newScheduler() *scheduler {
-	return &scheduler{e: e, agents: map[string]*agent{}, events: make(chan event, 64)}
+	return &scheduler{
+		e:       e,
+		agents:  map[string]*agent{},
+		events:  make(chan event, 64),
+		merges:  map[string]*cached[gitx.MergeResult]{},
+		commits: map[string]*cached[string]{},
+		behinds: map[string]*cached[bool]{},
+		files:   map[string]*cached[[]string]{},
+		cells:   map[pairKey]state.Cell{},
+	}
+}
+
+// label names an agent for people.
+func (s *scheduler) label(id string) string {
+	if a, ok := s.agents[id]; ok {
+		return a.wt.Label()
+	}
+	return id
 }
 
 // discover refreshes the base tip and the list of agents (SPEC §6.1). start,
