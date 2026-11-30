@@ -41,6 +41,15 @@ func subcommand(args []string) string {
 	return args[0]
 }
 
+// exitCode returns git's exit code when err is an *Error, or -1.
+func exitCode(err error) int {
+	var ge *Error
+	if errors.As(err, &ge) {
+		return ge.ExitCode
+	}
+	return -1
+}
+
 // inheritedGitVars select a repository or index. Inherited values would make
 // git act on the wrong one, so they are removed from the environment.
 var inheritedGitVars = []string{"GIT_DIR=", "GIT_WORK_TREE=", "GIT_INDEX_FILE=", "GIT_COMMON_DIR=", "GIT_PREFIX="}
