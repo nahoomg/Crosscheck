@@ -195,8 +195,19 @@ func (e *Engine) execute(ctx context.Context, j *job) jobDone {
 }
 
 // runCheck runs the check on commit in a lane and returns its result and
-// the number of check runs made.
+// the number of check runs made. With flaky_retry, a failing check runs once
+// more at once, and a pass then counts as a flaky pass (SPEC §6.5).
 func (e *Engine) runCheck(ctx context.Context, laneName, commit string) (checkResult, int) {
+	r := e.runOnce(ctx, laneName, commit)
+	if r.passed || r.failed != "" || r.timedOut || !e.cfg.FlakyRetry || ctx.Err() != nil {
+		return r, 1
+	}
+	again := e.runOnce(ctx, laneName, commit)
+	again.flaky = again.passed
+	return again, 2
+}
+
+func (e *Engine) runOnce(ctx context.Context, laneName, commit string) checkResult {
 	res, err := e.runner.Run(ctx, laneName, commit)
 	r := checkResult{passed: res.Passed, exitCode: res.ExitCode, timedOut: res.TimedOut, output: res.Output, at: time.Now()}
 	switch {
@@ -205,7 +216,7 @@ func (e *Engine) runCheck(ctx context.Context, laneName, commit string) (checkRe
 	case err != nil:
 		r.passed, r.failed = false, err.Error()
 	}
-	return r, 1
+	return r
 }
 
 // handleDone frees the job's lane and records its result, unless the job
