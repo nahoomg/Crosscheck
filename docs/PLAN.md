@@ -407,7 +407,7 @@ Each `feat` commit includes the tests for what it adds.
 **Goal:** finished work reaches main only through a passing check and a compare-and-swap.
 
 **Tasks**
-- [ ] `Engine.Land` (SPEC §6.8):
+- [x] `Engine.Land` (SPEC §6.8):
   - the land lock;
   - target resolution;
   - the dirty-worktree refusal;
@@ -416,10 +416,10 @@ Each `feat` commit includes the tests for what it adds.
   - moving base by CAS or `merge --ff-only`;
   - one retry;
   - `--dry-run`.
-- [ ] `crosscheck land` prints the notes, then the `landed` line.
-- [ ] TUI `l` key: confirm, call `Land`, then show the result in the footer.
-- [ ] `docs/adr/0005-land-with-merge-commits.md`.
-- [ ] Add every user-visible feature so far to the CHANGELOG `Unreleased` section.
+- [x] `crosscheck land` prints the notes, then the `landed` line.
+- [x] TUI `l` key: confirm, call `Land`, then show the result in the footer.
+- [x] `docs/adr/0005-land-with-merge-commits.md`.
+- [x] Add every user-visible feature so far to the CHANGELOG `Unreleased` section.
 
 **Acceptance criteria:** AC5.3, AC5.4, AC5.5, AC5.6 and AC5.7.
 
