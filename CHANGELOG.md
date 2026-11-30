@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-30
+
 ### Added
 
 - `crosscheck version` prints the version, commit and build date.
@@ -21,3 +23,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Claude Code hooks: `crosscheck hook post-tool-use` delivers briefs on the agent's next tool call, and `crosscheck hook stop --block` optionally holds the end of a turn while its branch fails. `crosscheck hooks print [--block]` prints the settings, the MCP registration and an AGENTS.md paragraph.
 - `crosscheck mcp`, an MCP server over stdio with the `crosscheck_status` and `crosscheck_brief` tools.
 - `crosscheck land WORKTREE-PATH|BRANCH [--dry-run]`, which merges a finished branch only after the merge passes the check, moves base with a compare-and-swap (or a fast-forward of a checked-out base) and retries once when base moves.
+
+[Unreleased]: https://github.com/nahoomg/crosscheck/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/nahoomg/crosscheck/releases/tag/v1.0.0
