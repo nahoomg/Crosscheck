@@ -12,6 +12,10 @@ import (
 // longer had the expected value.
 var ErrRefMoved = errors.New("ref moved")
 
+// ErrNotFastForward means a fast-forward merge was refused because the
+// branch has commits the target lacks.
+var ErrNotFastForward = errors.New("not a fast-forward")
+
 // MergeResult is the outcome of an in-memory merge.
 type MergeResult struct {
 	Tree      string   // the merged tree; with conflicts it contains markers
@@ -127,4 +131,35 @@ func (r *Repo) LogSubjects(ctx context.Context, from, to string, n int, firstPar
 		return nil, nil
 	}
 	return strings.Split(out, "\n"), nil
+}
+
+// MergeCommit creates a merge commit for tree with the given parents,
+// authored and committed by the user's own git identity, as git merge
+// would. Landing uses it; snapshots and check merges use CommitTree.
+func (r *Repo) MergeCommit(ctx context.Context, tree string, parents []string, msg string) (string, error) {
+	args := []string{"commit-tree", tree}
+	for _, p := range parents {
+		args = append(args, "-p", p)
+	}
+	sha, err := line(ctx, r.top, nil, append(args, "-m", msg)...)
+	if err != nil {
+		return "", fmt.Errorf("creating merge commit %q: %w", msg, err)
+	}
+	return sha, nil
+}
+
+// FastForward moves the branch checked out in the worktree at dir to
+// commit with git merge --ff-only, updating its index and files. It returns
+// an error wrapping ErrNotFastForward when the branch has moved past commit's
+// parent.
+func (r *Repo) FastForward(ctx context.Context, dir, commit string) error {
+	_, err := run(ctx, dir, nil, "merge", "--ff-only", "--quiet", commit)
+	if err == nil {
+		return nil
+	}
+	var ge *Error
+	if errors.As(err, &ge) && strings.Contains(strings.ToLower(ge.Stderr), "not possible to fast-forward") {
+		return fmt.Errorf("fast-forwarding %s: %w: %w", dir, ErrNotFastForward, err)
+	}
+	return fmt.Errorf("fast-forwarding %s: %w", dir, err)
 }
