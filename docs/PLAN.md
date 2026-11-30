@@ -486,24 +486,24 @@ Each `feat` commit includes the tests for what it adds.
 **Goal:** a release that installs in one step and reaches the magic moment in under two minutes on a clean machine.
 
 **Tasks**
-- [ ] Hardening:
+- [x] Hardening:
   - run `go test -race -count=5 ./...` to shake out flaky tests;
   - run SPEC §12.3 by hand;
   - re-run the benchmarks.
 
   Each fix lands first, as its own `fix:` commit with a regression test.
-- [ ] README, final version:
+- [ ] README, final version: *(complete except `docs/crosscheck.gif`, which needs VHS/ttyd/ffmpeg)*
   - a one-sentence pitch and the GIF;
   - a 60-second quickstart: the SPEC §10 one-liner, `crosscheck demo`, then `crosscheck init`, `crosscheck watch` and `crosscheck hooks print`;
   - "How it works", with the SPEC §5 diagram;
   - configuration reference and agent integration;
   - limitations, including the subset assumption (SPEC §6.6) and the text-conflict limitation (SPEC §6.4);
   - security note, measured performance, and roadmap (SPEC §3.2).
-- [ ] `docs/launch/`, as drafts for the human to edit:
+- [x] `docs/launch/`, as drafts for the human to edit:
   - `demo-script.md`: at most 60 seconds, with the hook in the first 3 seconds
   - `x-thread.md`
   - `linkedin-post.md`
-- [ ] `.goreleaser.yaml` and `.github/workflows/release.yml` exactly as in SPEC §9.5. If the human chose Homebrew, add the tap following the current GoReleaser Homebrew docs.
+- [x] `.goreleaser.yaml` and `.github/workflows/release.yml` exactly as in SPEC §9.5. If the human chose Homebrew, add the tap following the current GoReleaser Homebrew docs.
 - [ ] Install GoReleaser (`go install github.com/goreleaser/goreleaser/v2@latest`), then run `goreleaser check` and `goreleaser release --snapshot --clean`.
 - [ ] Clean-machine test:
   1. `docker run --rm -it -v "$PWD/dist:/dist:ro" ubuntu:24.04 bash`
