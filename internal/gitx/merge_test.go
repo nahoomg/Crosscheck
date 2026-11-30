@@ -94,3 +94,42 @@ func TestUpdateRefCASFailsWhenMoved(t *testing.T) {
 		t.Fatal("RevParse resolved a missing ref")
 	}
 }
+
+func TestChangedFilesAndLogSubjects(t *testing.T) {
+	repo := testutil.NewRepo(t)
+	a := testutil.AddWorktree(t, repo, "feat-a")
+	testutil.WriteFile(t, a, "lib/user.sh", "x\n")
+	testutil.WriteFile(t, a, "bin/new.sh", "y\n")
+	testutil.Commit(t, a, "first")
+	testutil.Git(t, a, "mv", "README.md", "README.txt")
+	tip := testutil.Commit(t, a, "second")
+	// Base moves on with a file the agent never touched.
+	testutil.WriteFile(t, repo.Dir, "base-only.txt", "z\n")
+	base := testutil.Commit(t, repo.Dir, "base moves")
+
+	r := open(t, repo.Dir)
+	ctx := context.Background()
+	files, err := r.ChangedFiles(ctx, base, tip)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"README.md", "README.txt", "bin/new.sh", "lib/user.sh"}; !slices.Equal(files, want) {
+		t.Fatalf("changed files %q, want %q", files, want)
+	}
+	mergeBase, err := r.MergeBase(ctx, base, tip)
+	if err != nil {
+		t.Fatal(err)
+	}
+	subjects, err := r.LogSubjects(ctx, mergeBase, tip, 3, false)
+	if err != nil || !slices.Equal(subjects, []string{"second", "first"}) {
+		t.Fatalf("subjects %q, %v", subjects, err)
+	}
+	if none, err := r.LogSubjects(ctx, tip, tip, 3, false); err != nil || none != nil {
+		t.Fatalf("empty range: %q, %v", none, err)
+	}
+	testutil.Git(t, repo.Dir, "merge", "-q", "--no-ff", "-m", "Merge branch 'feat-a'", "feat-a")
+	merged := testutil.Git(t, repo.Dir, "rev-parse", "HEAD")
+	if fp, err := r.LogSubjects(ctx, base, merged, 3, true); err != nil || !slices.Equal(fp, []string{"Merge branch 'feat-a'"}) {
+		t.Fatalf("first-parent subjects %q, %v", fp, err)
+	}
+}
