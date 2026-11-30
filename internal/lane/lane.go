@@ -48,8 +48,11 @@ type Manager struct {
 
 // New returns a manager for repo's lanes.
 func New(repo *gitx.Repo, opts Options) *Manager {
-	return &Manager{repo: repo, opts: opts, dir: filepath.Join(repo.StateDir(), "lanes")}
+	return &Manager{repo: repo, opts: opts, dir: Dir(repo)}
 }
+
+// Dir is the directory that holds repo's lanes.
+func Dir(repo *gitx.Repo) string { return filepath.Join(repo.StateDir(), "lanes") }
 
 // Dir is the directory holding every lane, so discovery can skip them.
 func (m *Manager) Dir() string { return m.dir }

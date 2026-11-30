@@ -1,0 +1,159 @@
+package engine
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/nahoomg/crosscheck/internal/gitx"
+	"github.com/nahoomg/crosscheck/internal/state"
+)
+
+// agent is the scheduler's view of one agent worktree.
+type agent struct {
+	wt       gitx.Worktree
+	snapshot string // the latest kept snapshot; "" until the first
+	gen      int    // bumps whenever the snapshot changes
+	editing  bool
+	token    int                // identifies its current watcher
+	stop     context.CancelFunc // stops its watcher; nil without one
+}
+
+// scheduler holds all engine state. Only the goroutine running Run or Tick
+// calls its methods.
+type scheduler struct {
+	e       *Engine
+	baseSHA string
+	agents  map[string]*agent
+	order   []string // agent IDs sorted by worktree path
+	events  chan event
+	tokens  int
+	errs    []state.Error
+}
+
+func (e *Engine) newScheduler() *scheduler {
+	return &scheduler{e: e, agents: map[string]*agent{}, events: make(chan event, 64)}
+}
+
+// discover refreshes the base tip and the list of agents (SPEC §6.1). start,
+// when not nil, is called for each newly found agent; agents that are gone
+// have their watchers stopped.
+func (s *scheduler) discover(ctx context.Context, start func(*agent)) error {
+	base, err := s.e.repo.RevParse(ctx, "refs/heads/"+s.e.cfg.Base)
+	if err != nil {
+		return fmt.Errorf("reading base branch %q: %w", s.e.cfg.Base, err)
+	}
+	s.baseSHA = base
+	wts, err := s.e.repo.Worktrees(ctx)
+	if err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	for _, w := range gitx.Agents(wts, s.e.lanesDir, s.e.cfg.Base) {
+		seen[w.ID] = true
+		if a, ok := s.agents[w.ID]; ok {
+			a.wt = w
+			continue
+		}
+		s.tokens++
+		a := &agent{wt: w, token: s.tokens}
+		s.agents[w.ID] = a
+		if start != nil {
+			start(a)
+		}
+	}
+	for id, a := range s.agents {
+		if !seen[id] {
+			if a.stop != nil {
+				a.stop()
+			}
+			delete(s.agents, id)
+		}
+	}
+	s.order = s.order[:0]
+	for id := range s.agents {
+		s.order = append(s.order, id)
+	}
+	slices.SortFunc(s.order, func(a, b string) int {
+		return strings.Compare(s.agents[a].wt.Path, s.agents[b].wt.Path)
+	})
+	return nil
+}
+
+// handleEvent applies a watcher's message. A new snapshot bumps the agent's
+// generation; the same snapshot again changes nothing.
+func (s *scheduler) handleEvent(ev event) {
+	a, ok := s.agents[ev.id]
+	if !ok || a.token != ev.token {
+		return // the agent is gone, or this is a replaced watcher
+	}
+	switch ev.kind {
+	case evEditing:
+		a.editing = true
+	case evQuiet:
+		a.editing = false
+	case evSnapshot:
+		a.editing = false
+		if ev.snapshot != a.snapshot {
+			a.snapshot = ev.snapshot
+			a.gen++
+		}
+	case evError:
+		s.addError(fmt.Sprintf("%s: %v", a.wt.Label(), ev.err))
+	}
+}
+
+// snapshotNow snapshots every agent immediately, without waiting for quiet
+// (watch --once).
+func (s *scheduler) snapshotNow(ctx context.Context) {
+	for _, id := range s.order {
+		a := s.agents[id]
+		sha, err := s.snapshotStable(ctx, a)
+		if err != nil {
+			s.addError(fmt.Sprintf("%s: %v", a.wt.Label(), err))
+			continue
+		}
+		s.handleEvent(event{kind: evSnapshot, id: id, token: a.token, snapshot: sha})
+	}
+}
+
+// snapshotStable snapshots a worktree and retries a few times when its files
+// change meanwhile (SPEC §6.3 step 5). If they never settle, the last
+// snapshot is used.
+func (s *scheduler) snapshotStable(ctx context.Context, a *agent) (string, error) {
+	const tries = 3
+	var sha string
+	for range tries {
+		before, err := s.e.git.Fingerprint(ctx, a.wt.Path)
+		if err != nil {
+			return "", err
+		}
+		sha, err = s.e.git.Snapshot(ctx, a.wt, "crosscheck snapshot "+a.wt.Label())
+		if err != nil {
+			return "", err
+		}
+		after, err := s.e.git.Fingerprint(ctx, a.wt.Path)
+		if err != nil {
+			return "", err
+		}
+		if after == before {
+			return sha, nil
+		}
+	}
+	s.addError(fmt.Sprintf("%s: files kept changing during snapshots; using the latest", a.wt.Label()))
+	return sha, nil
+}
+
+// addError records a problem for the state file and the log.
+func (s *scheduler) addError(msg string) {
+	s.e.log.Warn(msg)
+	s.errs = append(s.errs, state.Error{At: now(), Message: msg})
+	if n := len(s.errs); n > state.MaxErrors {
+		s.errs = slices.Clone(s.errs[n-state.MaxErrors:])
+	}
+}
+
+// now is the timestamp format of the state file: UTC, whole seconds.
+func now() time.Time { return time.Now().UTC().Truncate(time.Second) }
