@@ -1,0 +1,1 @@
+No agent worktrees yet. Create one with: git worktree add ../feat-x -b feat-x

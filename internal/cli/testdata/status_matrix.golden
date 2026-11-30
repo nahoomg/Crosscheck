@@ -1,0 +1,11 @@
+crosscheck · base main@3f2a9c1 · 3 agents · all-in ✗
+           feat-a    feat-b    feat-c
+feat-a     ✓ base    ✗ check   ✓
+feat-b     ✗ check   ✓ base    ⚠ text
+feat-c ↓   ✓         ⚠ text    ✓ base
+
+feat-a × feat-b: sh check.sh exited 127
+  bin/invoice.sh: 4: user_email: not found
+feat-b × feat-c: text conflict in lib/user.sh
+error: worktree /home/me/app-feat-d disappeared
+error: older error

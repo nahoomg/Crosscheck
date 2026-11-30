@@ -32,6 +32,7 @@ const (
 type env struct {
 	io    IO
 	build BuildInfo
+	dir   string // working directory; "" means the process's own
 }
 
 type command struct {
@@ -45,13 +46,22 @@ type command struct {
 // commands lists the subcommands in the order usage prints them.
 func commands() []command {
 	return []command{
+		{name: "init", usage: "[--force]", short: "write .crosscheck.toml with detected defaults", run: runInit},
+		{name: "status", usage: "[--json] [--worktree PATH]", short: "print the current matrix from the state file", run: runStatus},
+		{name: "brief", usage: "--worktree PATH [--json]", short: "print the latest brief for a worktree", run: runBrief},
+		{name: "demo", hidden: true, run: runDemo},
 		{name: "version", short: "print the version", run: runVersion},
 	}
 }
 
 // Run executes one crosscheck invocation and returns its exit code.
 func Run(ctx context.Context, args []string, stdio IO, build BuildInfo) int {
-	e := &env{io: stdio, build: build}
+	return runAt(ctx, "", args, stdio, build)
+}
+
+// runAt is Run with an explicit working directory, so tests needn't chdir.
+func runAt(ctx context.Context, dir string, args []string, stdio IO, build BuildInfo) int {
+	e := &env{io: stdio, build: build, dir: dir}
 	if len(args) == 0 {
 		usage(stdio.Err)
 		return exitUsage
@@ -138,8 +148,8 @@ func consumedDoubleDash(args, rest []string) bool {
 }
 
 // usageError reports a usage problem and returns exitUsage.
-func usageError(e *env, fs *flag.FlagSet, format string, a ...any) int {
-	fprintf(e.io.Err, "crosscheck: "+format+"\n", a...)
+func usageError(e *env, fs *flag.FlagSet, msg string) int {
+	fprintf(e.io.Err, "crosscheck: %s\n", msg)
 	if fs != nil {
 		fs.Usage()
 	}
