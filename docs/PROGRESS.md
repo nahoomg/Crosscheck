@@ -133,3 +133,19 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
   1. Install GoReleaser with human approval (`go install github.com/goreleaser/goreleaser/v2@latest`), then run `goreleaser check` and `goreleaser release --snapshot --clean`.
   2. Record `docs/crosscheck.gif` (`make build && vhs demo/crosscheck.tape && cp demo/out/crosscheck.gif docs/crosscheck.gif`) and run the Docker `ubuntu:24.04` clean-machine test.
   3. When ready to publish: rename `CHANGELOG.md`'s `Unreleased` to `1.0.0`, merge `phase-10-release` into `main`, create/push the GitHub repo and branch protection, tag `v1.0.0`, and push the tag.
+
+### 2026-11-30 — Phase 10: hardening, README, release v1.0.0 — session 3
+- **Done:** installed GoReleaser `v2.20.3` into `bin/tools/goreleaser`, ran `goreleaser release --snapshot --clean` (produced all four archives and `checksums.txt` in `dist/`), verified `sha256sum -c checksums.txt`, and ran `crosscheck demo --headless` from the extracted `crosscheck_linux_amd64.tar.gz` binary in a clean `env -i` environment.
+- **Verification:**
+  - `./bin/tools/goreleaser check`: failed only with `scm releases: no remote configured to list refs from` (expected while the repo is local-only without an `origin` remote; no deprecated config keys flagged).
+  - `./bin/tools/goreleaser release --snapshot --clean`: succeeded in 2 s; created `crosscheck_linux_amd64.tar.gz`, `crosscheck_linux_arm64.tar.gz`, `crosscheck_darwin_amd64.tar.gz`, `crosscheck_darwin_arm64.tar.gz`, and `checksums.txt` in `dist/`.
+  - `(cd dist && sha256sum -c checksums.txt)`: all 4 archives `OK`.
+  - Extracted `crosscheck_linux_amd64.tar.gz` in minimal `env -i` (`HOME`, `PATH` only): `crosscheck demo --headless` completed the full tour cleanly in `25.38 s`.
+- **Decisions and why:** kept `.goreleaser.yaml` verbatim per SPEC §9.5 rather than hardcoding a `release.github` block solely for local-only `goreleaser check`. Kept `dist/` untracked via `.gitignore`.
+- **Deviations from the spec:** none.
+- **Open issues:**
+  - `docs/crosscheck.gif` recording is blocked locally (`vhs`, `ttyd`, `ffmpeg`, and Chromium are not installed).
+  - `ubuntu:24.04` Docker container clean-machine test is blocked locally (`docker` is not installed).
+  - `CHANGELOG.md` `1.0.0` release header, merge to `main`, GitHub repo creation (`gh` not installed), branch protection, and `v1.0.0` tag wait on publishing approval (SPEC §11).
+- **Usage:** not limited.
+- **Exact next step:** install/run `vhs` + `ttyd` + `ffmpeg` (for `docs/crosscheck.gif`) and `docker` (for the `ubuntu:24.04` clean-machine test) on a machine with those tools (or approve installing them), then once `origin` exists: run `goreleaser check`, rename `CHANGELOG.md`'s `Unreleased` to `1.0.0`, merge `phase-10-release` into `main`, and tag/push `v1.0.0`.

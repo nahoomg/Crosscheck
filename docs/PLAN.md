@@ -504,7 +504,7 @@ Each `feat` commit includes the tests for what it adds.
   - `x-thread.md`
   - `linkedin-post.md`
 - [x] `.goreleaser.yaml` and `.github/workflows/release.yml` exactly as in SPEC §9.5. If the human chose Homebrew, add the tap following the current GoReleaser Homebrew docs.
-- [ ] Install GoReleaser (`go install github.com/goreleaser/goreleaser/v2@latest`), then run `goreleaser check` and `goreleaser release --snapshot --clean`.
+- [ ] Install GoReleaser (`go install github.com/goreleaser/goreleaser/v2@latest`), then run `goreleaser check` and `goreleaser release --snapshot --clean`. *(Installed `v2.20.3` in `bin/tools/goreleaser` and `goreleaser release --snapshot --clean` succeeded with all 4 archives + `checksums.txt`; `goreleaser check` only fails while the repo has no `origin` remote.)*
 - [ ] Clean-machine test:
   1. `docker run --rm -it -v "$PWD/dist:/dist:ro" ubuntu:24.04 bash`
   2. Install `git` and `ca-certificates`.
