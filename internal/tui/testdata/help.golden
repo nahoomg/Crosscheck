@@ -1,0 +1,30 @@
+crosscheck · base main@3f2a9c1 · 3 agents · all-in ✗                                          ? help
+              feat-a        feat-b        feat-c
+feat-a        ✓ base        ✗ check       ✓
+feat-b        ✗ check       ✓ base        ⚠ text
+feat-c ↓      ✓             ⚠ text        ✓ base
+── help ────────────────────────────────────────────────────────────────────────────────────────────
+←↑↓→ or hjkl  move the selection
+enter         show or hide the details of the selected cell
+r             recheck the agents of the selected cell
+L             land the selected row's branch (asks first)
+?             show or hide this help
+q             quit
+✓ clean · ✗ check failed · ⚠ text conflict · ⟳ checking · ⌛ stale · · not checked · flaky? passed …
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+── ←↑↓→/hjkl move · enter details · r recheck · L land row branch · q quit ──

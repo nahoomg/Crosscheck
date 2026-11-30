@@ -27,6 +27,9 @@ type Engine struct {
 
 	subMu sync.Mutex
 	subs  []chan state.State
+	last  *state.State // the latest state written, for new subscribers
+
+	rechecks chan []string // agent IDs to recheck, read by Run
 }
 
 // New returns an engine. It does nothing until Run or Tick is called.
@@ -42,16 +45,31 @@ func New(cfg config.Config, repo *gitx.Repo, store *state.Store, runner lane.Run
 		log:      log,
 		git:      repo,
 		lanesDir: lane.Dir(repo),
+		rechecks: make(chan []string, 16),
+	}
+}
+
+// Recheck asks a running engine to snapshot these agents again and re-run
+// every check that involves them, even when nothing changed. It never
+// blocks; a request made while many are pending is dropped.
+func (e *Engine) Recheck(ids ...string) {
+	select {
+	case e.rechecks <- ids:
+	default:
+		e.log.Warn("recheck dropped: too many pending", "ids", ids)
 	}
 }
 
 // Subscribe returns a channel that receives a copy of the state after each
-// write. A slow subscriber skips to the newest state; it never stalls the
-// engine.
+// write, starting with the latest state if one was written already. A slow
+// subscriber skips to the newest state; it never stalls the engine.
 func (e *Engine) Subscribe() <-chan state.State {
 	ch := make(chan state.State, 1)
 	e.subMu.Lock()
 	e.subs = append(e.subs, ch)
+	if e.last != nil {
+		ch <- *e.last
+	}
 	e.subMu.Unlock()
 	return ch
 }
@@ -60,6 +78,7 @@ func (e *Engine) Subscribe() <-chan state.State {
 func (e *Engine) notify(st state.State) {
 	e.subMu.Lock()
 	defer e.subMu.Unlock()
+	e.last = &st
 	for _, ch := range e.subs {
 		select {
 		case <-ch:

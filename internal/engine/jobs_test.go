@@ -232,3 +232,23 @@ func TestRunPublishesToSubscribers(t *testing.T) {
 		t.Fatalf("state file %+v, %v", onDisk.Worktrees, err)
 	}
 }
+
+func TestLateSubscriberGetsTheLatestState(t *testing.T) {
+	repo := testutil.NewRepo(t)
+	testutil.AddWorktree(t, repo, "feat-a")
+	e := newEngine(t, repo.Dir, testConfig())
+	e.runner = &recordingRunner{}
+	early := e.Subscribe()
+	if err := e.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	want := <-early
+	select {
+	case got := <-e.Subscribe():
+		if !got.UpdatedAt.Equal(want.UpdatedAt) || got.AllIn.Result != state.ResultPass {
+			t.Fatalf("late subscriber got %+v, want the latest state", got.AllIn)
+		}
+	default:
+		t.Fatal("a late subscriber got nothing until the next change")
+	}
+}

@@ -369,13 +369,13 @@ Each `feat` commit includes the tests for what it adds.
 **Goal:** a keyboard-driven matrix that records well on video.
 
 **Tasks**
-- [ ] `Engine.Recheck(ids ...string)`: marks those agents' snapshots as outdated, so the next cycle re-snapshots them and re-runs their jobs.
-- [ ] `internal/tui`: a Bubble Tea v2 model fed by the engine subscription.
+- [x] `Engine.Recheck(ids ...string)`: marks those agents' snapshots as outdated, so the next cycle re-snapshots them and re-runs their jobs.
+- [x] `internal/tui`: a Bubble Tea v2 model fed by the engine subscription.
   - Header, matrix, detail panel and footer exactly as in SPEC §4.5.
   - Empty, loading and error states, and `NO_COLOR`.
   - Keys via `tea.KeyPressMsg`: arrows, `hjkl`, `enter`, `r` and `q`.
-- [ ] Rendering lives in a pure function, `render(state, ui) string`, so golden tests can render at 100×30.
-- [ ] `crosscheck watch` without `--headless` starts the TUI and logs to the log file. Keep this wiring in `internal/cli/watch_tui.go`.
+- [x] Rendering lives in a pure function, `render(state, ui) string`, so golden tests can render at 100×30.
+- [x] `crosscheck watch` without `--headless` starts the TUI and logs to the log file. Keep this wiring in `internal/cli/watch_tui.go`.
 
 **Acceptance criteria:** AC5.1 and AC5.2.
 

@@ -1,0 +1,30 @@
+crosscheck · base main@3f2a9c1 · 3 agents · all-in ✗                                          ? help
+              feat-a        feat-b        feat-c
+feat-a        ✓ base        ✗ check       ✓
+feat-b        ✗ check       ✓ base        ⚠ text
+feat-c ↓      ✓             ⚠ text        ✓ base
+── feat-b × feat-c · text conflict 4s ago ──────────────────────────────────────────────────────────
+text conflict in lib/user.sh
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+error: feat-d: worktree vanished · older problem
+Merged, they fail. feat-b gets this brief on its next tool call.
+── ←↑↓→/hjkl move · enter details · r recheck · q quit ──

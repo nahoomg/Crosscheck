@@ -22,6 +22,7 @@ type agent struct {
 	editing  bool
 	token    int                // identifies its current watcher
 	stop     context.CancelFunc // stops its watcher; nil without one
+	force    chan struct{}      // asks its watcher to snapshot now; nil without one
 }
 
 // scheduler holds all engine state. Only the goroutine running Run or Tick
@@ -102,6 +103,42 @@ func (s *scheduler) loadPrevious() {
 		s.cells[pairKey{c.A, c.B}] = c
 	}
 	s.seedDefinitives(st)
+}
+
+// recheck forgets every result involving the given agents and asks their
+// watchers to snapshot again, so their checks run anew (Engine.Recheck).
+func (s *scheduler) recheck(ids []string) {
+	set := map[string]bool{}
+	for _, id := range ids {
+		if _, ok := s.agents[id]; ok {
+			set[id] = true
+		}
+	}
+	if len(set) == 0 {
+		return
+	}
+	involves := func(members []string) bool {
+		return slices.ContainsFunc(members, func(m string) bool { return set[m] })
+	}
+	for tree, r := range s.memo {
+		if involves(r.members) {
+			delete(s.memo, tree)
+		}
+	}
+	for key, ar := range s.attrs {
+		if involves(ar.members) {
+			delete(s.attrs, key)
+		}
+	}
+	s.failTree = "" // the attribution budget starts over
+	for id := range set {
+		if f := s.agents[id].force; f != nil {
+			select {
+			case f <- struct{}{}:
+			default: // a snapshot is already requested
+			}
+		}
+	}
 }
 
 // label names an agent for people.

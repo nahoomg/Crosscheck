@@ -65,8 +65,7 @@ func runWatch(ctx context.Context, e *env, args []string) int {
 	case *headless:
 		return watchHeadless(ctx, e, eng)
 	default:
-		fprintf(e.io.Err, "crosscheck: the dashboard isn't available in this build; use watch --headless\n")
-		return exitUsage
+		return watchTUI(ctx, e, eng)
 	}
 }
 
