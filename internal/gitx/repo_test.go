@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/natnex/crosscheck/internal/gitx"
+	"github.com/nahoomg/crosscheck/internal/gitx"
 )
 
 // fakeGit puts a git that prints version on PATH, or no git when version is

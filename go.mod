@@ -1,4 +1,4 @@
-module github.com/natnex/crosscheck
+module github.com/nahoomg/crosscheck
 
 go 1.26.0
 

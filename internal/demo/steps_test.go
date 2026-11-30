@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/natnex/crosscheck/internal/testutil"
+	"github.com/nahoomg/crosscheck/internal/testutil"
 )
 
 func TestMain(m *testing.M) { testutil.Main(m) }

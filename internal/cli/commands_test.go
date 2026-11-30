@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/natnex/crosscheck/internal/config"
-	"github.com/natnex/crosscheck/internal/gitx"
-	"github.com/natnex/crosscheck/internal/state"
-	"github.com/natnex/crosscheck/internal/testutil"
+	"github.com/nahoomg/crosscheck/internal/config"
+	"github.com/nahoomg/crosscheck/internal/gitx"
+	"github.com/nahoomg/crosscheck/internal/state"
+	"github.com/nahoomg/crosscheck/internal/testutil"
 )
 
 func TestMain(m *testing.M) { testutil.Main(m) }
