@@ -226,3 +226,26 @@ func TestAC1_4_AgentsSkipLanesAndBase(t *testing.T) {
 		t.Fatalf("bare and prunable entries became agents: %+v", agents)
 	}
 }
+
+func TestDetectBase(t *testing.T) {
+	repo := testutil.NewRepo(t)
+	r := open(t, repo.Dir)
+	ctx := context.Background()
+	if got := r.DetectBase(ctx); got != "main" {
+		t.Fatalf("main worktree branch: got %q", got)
+	}
+	testutil.Git(t, repo.Dir, "switch", "-q", "-c", "trunk")
+	if got := r.DetectBase(ctx); got != "trunk" {
+		t.Fatalf("after switching the main worktree: got %q", got)
+	}
+	testutil.Git(t, repo.Dir, "update-ref", "refs/remotes/origin/develop", "HEAD")
+	testutil.Git(t, repo.Dir, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/develop")
+	if got := r.DetectBase(ctx); got != "develop" {
+		t.Fatalf("with origin/HEAD: got %q", got)
+	}
+	testutil.Git(t, repo.Dir, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD")
+	testutil.Git(t, repo.Dir, "switch", "-q", "--detach")
+	if got := r.DetectBase(ctx); got != "main" {
+		t.Fatalf("detached main worktree: got %q", got)
+	}
+}
