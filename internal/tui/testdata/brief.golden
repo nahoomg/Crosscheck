@@ -1,0 +1,30 @@
+crosscheck · base main@3f2a9c1 · 3 agents · all-in ✗                                          ? help
+              feat-a        feat-b        feat-c
+feat-a        ✓ base        ✗ check       ✓
+feat-b        ✗ check       ✓ base        ⚠ text
+feat-c ↓      ✓             ⚠ text        ✓ base
+── feat-b × feat-a · check failed 4s ago ───────────────────────────────────────────────────────────
+Crosscheck: branch feat-b fails the project check when merged with branch feat-a.
+This message comes from the Crosscheck tool watching this repository.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+── ←↑↓→/hjkl move · enter details · r recheck · q quit ──
