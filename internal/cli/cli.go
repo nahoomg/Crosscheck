@@ -49,6 +49,7 @@ func commands() []command {
 		{name: "init", usage: "[--force]", short: "write .crosscheck.toml with detected defaults", run: runInit},
 		{name: "status", usage: "[--json] [--worktree PATH]", short: "print the current matrix from the state file", run: runStatus},
 		{name: "brief", usage: "--worktree PATH [--json]", short: "print the latest brief for a worktree", run: runBrief},
+		{name: "demo", hidden: true, run: runDemo},
 		{name: "version", short: "print the version", run: runVersion},
 	}
 }
