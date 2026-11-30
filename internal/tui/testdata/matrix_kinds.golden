@@ -1,0 +1,30 @@
+crosscheck · base trunk@8d41e02 · 3 agents · all-in ⟳ · 2 checks running                      ? help
+              checking         stale            0123456
+checking      ⟳ base           ⌛               ⟳
+stale         ⌛               ✓ base flaky?    ·
+0123456       ⟳                ·                ⚠ base
+── stale × trunk · passed on retry 4s ago ──────────────────────────────────────────────────────────
+make test passed
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+── ←↑↓→/hjkl move · enter details · r recheck · q quit ──
