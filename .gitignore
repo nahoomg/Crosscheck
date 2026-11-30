@@ -1,0 +1,16 @@
+# Build output and local tools
+/bin/
+/dist/
+coverage.out
+
+# Local agent state and the handoff file
+.claude/state/
+.claude/settings.local.json
+handoff.md
+
+# Demo recordings in progress
+/demo/out/
+
+# Secrets
+.env
+.env.*
