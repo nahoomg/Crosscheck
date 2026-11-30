@@ -162,6 +162,66 @@ func (c *call) postToolUse(p payload, out io.Writer) error {
 	return c.store.WriteDelivered(w.ID, briefs[len(briefs)-1].Seq)
 }
 
+// Stop blocks the end of the agent's turn while its worktree has a failing
+// cell (SPEC §4.3). It does so only with block set, and never when the
+// payload says a Stop hook already blocked this turn (stop_hook_active), so
+// the agent can't loop. Otherwise it prints nothing.
+func Stop(ctx context.Context, in io.Reader, out io.Writer, block bool) {
+	defer guard()
+	p, err := readPayload(in)
+	if err != nil || !block || p.StopHookActive {
+		return
+	}
+	c, err := open(ctx, p.Cwd)
+	if err != nil {
+		return
+	}
+	if err := c.stop(p, out); err != nil {
+		c.logError("stop", err)
+	}
+}
+
+func (c *call) stop(p payload, out io.Writer) error {
+	st, err := c.store.Read()
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	w, ok := st.WorktreeAt(p.Cwd)
+	if !ok {
+		return nil
+	}
+	var parts []string
+	for _, cell := range st.CellsFor(w.ID) {
+		if cell.Failing() {
+			parts = append(parts, describe(st, cell, w.ID))
+		}
+	}
+	if len(parts) == 0 {
+		return nil
+	}
+	reason := fmt.Sprintf("Crosscheck: branch %s %s. Details are available from: crosscheck brief --worktree %s",
+		w.Label(), strings.Join(parts, "; "), w.Path)
+	return writeJSON(out, struct {
+		Decision string `json:"decision"`
+		Reason   string `json:"reason"`
+	}{"block", state.Truncate(state.Sanitize(reason), state.MaxBriefChars)})
+}
+
+// describe states what a failing cell means for agent id.
+func describe(st state.State, c state.Cell, id string) string {
+	other := "branch " + st.Label(c.Other(id))
+	if c.IsBase() {
+		other = st.Base.Name
+	}
+	if c.Kind == state.KindTextConflict {
+		return "has a text conflict with " + other
+	}
+	return "fails the project check when merged with " + other
+}
+
 // writeJSON writes v as one line, without escaping <, > and &.
 func writeJSON(out io.Writer, v any) error {
 	enc := json.NewEncoder(out)
