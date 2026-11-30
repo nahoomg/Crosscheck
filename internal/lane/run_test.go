@@ -21,8 +21,8 @@ func TestShellReportsExitCodeAndEnvironment(t *testing.T) {
 	if res.Output != "1 3 1 unset\noops\n" {
 		t.Fatalf("output = %q", res.Output)
 	}
-	if res, err := shell(context.Background(), t.TempDir(), "1", "check", "true", time.Minute); err != nil || !res.Passed || res.ExitCode != 0 {
-		t.Fatalf("true: %+v, %v", res, err)
+	if res, err := shell(context.Background(), t.TempDir(), "1", "check", "true", 0); err != nil || !res.Passed || res.ExitCode != 0 {
+		t.Fatalf("true with no timeout: %+v, %v", res, err)
 	}
 }
 

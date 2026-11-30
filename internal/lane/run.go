@@ -43,9 +43,13 @@ type Runner interface {
 
 // shell runs command with sh -c in dir, in a new process group. When ctx
 // ends or timeout passes, the whole group gets SIGTERM, then SIGKILL after
-// killGrace. what names the command in a timeout error.
+// killGrace. A timeout of zero or less means no deadline. what names the
+// command in a timeout error.
 func shell(ctx context.Context, dir, lane, what, command string, timeout time.Duration) (Result, error) {
-	tctx, cancel := context.WithTimeout(ctx, timeout)
+	tctx, cancel := context.WithCancel(ctx)
+	if timeout > 0 {
+		tctx, cancel = context.WithTimeout(ctx, timeout)
+	}
 	defer cancel()
 
 	out := newTail(maxOutput)
