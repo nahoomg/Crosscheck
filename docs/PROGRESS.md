@@ -165,3 +165,16 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
 - **Exact next step:**
   1. Run the Docker clean-machine test after installing Docker (`sudo apt install -y docker.io`).
   2. Authenticate `./bin/tools/gh auth login`, then create/push the `nahoomg/crosscheck` repo, run `./bin/tools/goreleaser check`, rename `CHANGELOG.md`'s `Unreleased` to `1.0.0`, merge `phase-10-release` into `main`, and tag/push `v1.0.0`.
+
+### 2026-11-30 — Phase 10: hardening, README, release v1.0.0 — session 5
+- **Done:** fixed `BenchmarkSnapshot`, which measured a fresh checkout instead of a warm index: it wrote the index in the same second as all 5,000 files, so git re-hashed every racily clean entry. It now settles the index first, and `BenchmarkSnapshotFreshCheckout` keeps the old case (`81c530c`). The README now gives both timings (`6c5fa97`). Phase 10's local work is merged into main.
+- **Verification:** `go test ./internal/gitx -run '^$' -bench . -benchtime 20x -count 4` (CPU governor `powersave`): `BenchmarkSnapshot` 22–51 ms/op, `BenchmarkSnapshotFreshCheckout` 78–90 ms/op (up to 352 ms/op in session 2), `BenchmarkMergeTree` 3.7–5.9 ms/op. `make check` exits 0.
+- **Decisions and why:** `gitx.Snapshot` keeps preserving the index's modification time; dropping it would make racily clean entries look clean and risk stale snapshot content. The fresh-checkout cost lasts only until git next rewrites the agent's index, so it's documented rather than worked around.
+- **Deviations from the spec:** none.
+- **Open issues:** the same two blockers, rechecked this session.
+  - Docker: `docker info` is refused (`natnex` isn't in the `docker` group, and `sudo` needs a password).
+  - GitHub: `bin/tools/gh` isn't signed in. The public repo `github.com/nahoomg/Crosscheck` exists and is empty (created 2026-11-30); GitHub resolves the lowercase module path to it.
+- **Usage:** not limited.
+- **Exact next step:**
+  1. The human runs the clean-machine test: `sudo docker run --rm -v "$PWD/dist:/dist:ro" ubuntu:24.04 bash -lc 'apt-get update && apt-get install -y --no-install-recommends git ca-certificates && mkdir -p ~/.local/bin && tar -xzf /dist/crosscheck_linux_amd64.tar.gz -C ~/.local/bin crosscheck && time ~/.local/bin/crosscheck demo --headless'`.
+  2. The human runs `./bin/tools/gh auth login` and approves publishing. Then: add `origin`, push main, run `bin/tools/goreleaser check`, set merge-commit-only and branch protection, rename CHANGELOG's `Unreleased` to `1.0.0`, tag `v1.0.0` and push the tag.
