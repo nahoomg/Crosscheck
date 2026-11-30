@@ -149,3 +149,19 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
   - `CHANGELOG.md` `1.0.0` release header, merge to `main`, GitHub repo creation (`gh` not installed), branch protection, and `v1.0.0` tag wait on publishing approval (SPEC §11).
 - **Usage:** not limited.
 - **Exact next step:** install/run `vhs` + `ttyd` + `ffmpeg` (for `docs/crosscheck.gif`) and `docker` (for the `ubuntu:24.04` clean-machine test) on a machine with those tools (or approve installing them), then once `origin` exists: run `goreleaser check`, rename `CHANGELOG.md`'s `Unreleased` to `1.0.0`, merge `phase-10-release` into `main`, and tag/push `v1.0.0`.
+
+### 2026-11-30 — Phase 10: hardening, README, release v1.0.0 — session 4
+- **Done:** installed `vhs` `v0.12.1`, `ttyd` `1.7.7`, `ffmpeg`, and `gh` `2.106.0` into `bin/tools/` (plus `go-rod` Chromium in `~/.cache/rod/`), recorded `demo/out/crosscheck.gif` from `demo/crosscheck.tape`, verified extracted frames, and copied it to `docs/crosscheck.gif` (`333K`). Ticked README in `docs/PLAN.md`.
+- **Verification:**
+  - `./bin/tools/vhs demo/crosscheck.tape` exited 0 and generated `demo/out/crosscheck.gif` (`333K`, `1200x700`); extracted frames via `ffmpeg` confirmed the green start, red `feat-b × feat-a` cell + brief, and `Demo finished.` ending.
+  - `./bin/tools/gh auth status`: `You are not logged into any GitHub hosts. To log in, run: gh auth login`.
+  - `sudo -n true`: exited 1 with `sudo: a password is required` (cannot install `docker.io` non-interactively).
+- **Decisions and why:** kept `CHANGELOG.md` as `Unreleased`, left `phase-10-release` unmerged, and did not create a GitHub repo because `docker.io` requires interactive `sudo` and `gh` is not authenticated yet.
+- **Deviations from the spec:** none.
+- **Open issues:**
+  - `ubuntu:24.04` Docker container clean-machine test requires the human to install/run Docker (`sudo apt install -y docker.io`).
+  - GitHub publishing requires `gh auth login`, confirming `nahoomg/crosscheck` vs existing `nahoomg/Crosscheck`, running `goreleaser check` with `origin`, renaming `CHANGELOG.md`'s `Unreleased` to `1.0.0`, merging `phase-10-release` into `main`, and tagging/pushing `v1.0.0`.
+- **Usage:** not limited.
+- **Exact next step:**
+  1. Run the Docker clean-machine test after installing Docker (`sudo apt install -y docker.io`).
+  2. Authenticate `./bin/tools/gh auth login`, then create/push the `nahoomg/crosscheck` repo, run `./bin/tools/goreleaser check`, rename `CHANGELOG.md`'s `Unreleased` to `1.0.0`, merge `phase-10-release` into `main`, and tag/push `v1.0.0`.
