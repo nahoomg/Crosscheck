@@ -17,7 +17,7 @@ var t0 = time.Date(2026, 12, 3, 10, 15, 0, 0, time.UTC)
 
 // plain is a 100×30 dashboard rendered without ANSI, as golden files need.
 func plain() ui {
-	return ui{width: 100, height: 30, haveState: true, details: true, now: t0.Add(4 * time.Second)}
+	return ui{width: 100, height: 30, haveState: true, details: true, canLand: true, now: t0.Add(4 * time.Second)}
 }
 
 // specState is the example in SPEC §4.5.

@@ -19,6 +19,9 @@ import (
 type Engine interface {
 	Subscribe() <-chan state.State
 	Recheck(ids ...string)
+	// Land lands the branch of the worktree at path and returns the line
+	// to show, such as "landed feat-a into main at 8d41e02".
+	Land(ctx context.Context, path string) (string, error)
 }
 
 // Options adjust the dashboard.
@@ -28,23 +31,30 @@ type Options struct {
 
 // Model is the dashboard's Bubble Tea model.
 type Model struct {
-	eng     Engine
-	updates <-chan state.State
-	st      state.State
-	ui      ui
+	ctx      context.Context
+	eng      Engine
+	updates  <-chan state.State
+	st       state.State
+	ui       ui
+	landPath string // the worktree a pending confirmation would land
 }
 
 type (
-	stateMsg state.State
-	tickMsg  time.Time
+	stateMsg  state.State
+	tickMsg   time.Time
+	landedMsg struct {
+		text string
+		err  error
+	}
 )
 
 // New returns a dashboard fed by eng's state updates.
-func New(eng Engine, opts Options) Model {
+func New(ctx context.Context, eng Engine, opts Options) Model {
 	return Model{
+		ctx:     ctx,
 		eng:     eng,
 		updates: eng.Subscribe(),
-		ui:      ui{details: true, color: !opts.NoColor, styled: true, now: time.Now()},
+		ui:      ui{details: true, color: !opts.NoColor, styled: true, canLand: true, now: time.Now()},
 	}
 }
 
@@ -79,10 +89,33 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, tick()
 	case tea.WindowSizeMsg:
 		m.ui.width, m.ui.height = msg.Width, msg.Height
+	case landedMsg:
+		m.ui.message = msg.text
+		if msg.err != nil {
+			m.ui.message = "land failed: " + msg.err.Error()
+		}
 	case tea.KeyPressMsg:
+		if m.ui.confirm != "" {
+			return m.answer(msg)
+		}
 		return m.key(msg)
 	}
 	return m, nil
+}
+
+// answer handles the reply to "Land X into Y? y/N": only y lands.
+func (m Model) answer(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	m.ui.confirm = ""
+	if s := msg.String(); s != "y" && s != "Y" {
+		m.ui.message = "land cancelled"
+		return m, nil
+	}
+	m.ui.message = "landing " + m.landPath + "…"
+	ctx, eng, path := m.ctx, m.eng, m.landPath
+	return m, func() tea.Msg {
+		text, err := eng.Land(ctx, path)
+		return landedMsg{text: text, err: err}
+	}
 }
 
 // key handles the keys in SPEC §4.5 and AC5.2.
@@ -107,6 +140,12 @@ func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		if ids, labels := m.selectedAgents(); len(ids) > 0 {
 			m.eng.Recheck(ids...)
 			m.ui.message = "recheck requested for " + strings.Join(labels, " and ")
+		}
+	case "L", "shift+l":
+		if len(m.st.Worktrees) > 0 {
+			w := m.st.Worktrees[m.ui.row]
+			m.landPath = w.Path
+			m.ui.confirm = "Land " + w.Label() + " into " + m.st.Base.Name + "? y/N"
 		}
 	}
 	m.clamp()
@@ -146,7 +185,7 @@ func (m Model) View() tea.View {
 // Run shows the dashboard until the user quits or ctx ends. Redraws are
 // capped at 10 per second (SPEC §7).
 func Run(ctx context.Context, eng Engine, opts Options) error {
-	_, err := tea.NewProgram(New(eng, opts), tea.WithContext(ctx), tea.WithFPS(10)).Run()
+	_, err := tea.NewProgram(New(ctx, eng, opts), tea.WithContext(ctx), tea.WithFPS(10)).Run()
 	if errors.Is(err, tea.ErrProgramKilled) && ctx.Err() != nil {
 		return nil
 	}

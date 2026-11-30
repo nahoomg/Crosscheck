@@ -20,6 +20,7 @@ type fakeEngine struct {
 	updates  chan state.State
 	mu       sync.Mutex
 	rechecks [][]string
+	landed   []string
 }
 
 func newFakeEngine() *fakeEngine { return &fakeEngine{updates: make(chan state.State, 1)} }
@@ -30,6 +31,13 @@ func (f *fakeEngine) Recheck(ids ...string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.rechecks = append(f.rechecks, ids)
+}
+
+func (f *fakeEngine) Land(_ context.Context, path string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.landed = append(f.landed, path)
+	return "landed feat-a into main at 8d41e02", nil
 }
 
 // press sends a key to the model.
@@ -43,7 +51,7 @@ func letter(r rune) tea.KeyPressMsg { return tea.KeyPressMsg{Code: r, Text: stri
 
 func TestAC5_2_KeyNavigation(t *testing.T) {
 	f := newFakeEngine()
-	m := New(f, Options{})
+	m := New(context.Background(), f, Options{})
 	next, _ := m.Update(stateMsg(specState()))
 	m = next.(Model)
 
@@ -111,7 +119,7 @@ func TestAC5_2_KeyNavigation(t *testing.T) {
 }
 
 func TestSelectionFollowsAgentsLeaving(t *testing.T) {
-	m := New(newFakeEngine(), Options{})
+	m := New(context.Background(), newFakeEngine(), Options{})
 	next, _ := m.Update(stateMsg(specState()))
 	m = next.(Model)
 	m.ui.row, m.ui.col = 2, 2
@@ -152,7 +160,7 @@ func TestRerenderOnStateUpdate(t *testing.T) {
 	f := newFakeEngine()
 	out := &syncBuffer{}
 	ctx, cancel := context.WithCancel(context.Background())
-	p := tea.NewProgram(New(f, Options{NoColor: true}),
+	p := tea.NewProgram(New(ctx, f, Options{NoColor: true}),
 		tea.WithContext(ctx), tea.WithInput(nil), tea.WithOutput(out),
 		tea.WithWindowSize(100, 30), tea.WithoutSignalHandler(), tea.WithFPS(10))
 	done := make(chan error, 1)
@@ -184,5 +192,36 @@ func TestRerenderOnStateUpdate(t *testing.T) {
 	cancel()
 	if err := <-done; err != nil && !errors.Is(err, tea.ErrProgramKilled) {
 		t.Fatal(err)
+	}
+}
+
+func TestLandKeyConfirmsAndLands(t *testing.T) {
+	f := newFakeEngine()
+	m := New(context.Background(), f, Options{})
+	next, _ := m.Update(stateMsg(specState()))
+	m = next.(Model)
+
+	m, _ = press(t, m, letter('L'))
+	if !strings.Contains(m.View().Content, "Land feat-a into main? y/N") {
+		t.Fatalf("no confirmation:\n%s", m.View().Content)
+	}
+	m, cmd := press(t, m, letter('n'))
+	if cmd != nil || len(f.landed) != 0 || !strings.Contains(m.View().Content, "land cancelled") {
+		t.Fatal("anything but y must cancel")
+	}
+
+	m, _ = press(t, m, letter('j')) // feat-b's row
+	m, _ = press(t, m, letter('L'))
+	m, cmd = press(t, m, letter('y'))
+	if cmd == nil {
+		t.Fatal("y returned no command")
+	}
+	next, _ = m.Update(cmd())
+	m = next.(Model)
+	if len(f.landed) != 1 || f.landed[0] != "/w/feat-b" {
+		t.Fatalf("landed %v, want feat-b's worktree", f.landed)
+	}
+	if !strings.Contains(m.View().Content, "landed feat-a into main at 8d41e02") {
+		t.Fatal("the result isn't in the footer")
 	}
 }
