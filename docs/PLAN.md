@@ -492,7 +492,7 @@ Each `feat` commit includes the tests for what it adds.
   - re-run the benchmarks.
 
   Each fix lands first, as its own `fix:` commit with a regression test.
-- [ ] README, final version: *(complete except `docs/crosscheck.gif`, which needs VHS/ttyd/ffmpeg)*
+- [x] README, final version:
   - a one-sentence pitch and the GIF;
   - a 60-second quickstart: the SPEC §10 one-liner, `crosscheck demo`, then `crosscheck init`, `crosscheck watch` and `crosscheck hooks print`;
   - "How it works", with the SPEC §5 diagram;
