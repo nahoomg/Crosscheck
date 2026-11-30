@@ -46,6 +46,11 @@ type (
 		text string
 		err  error
 	}
+	// narrateMsg sets the narration line (crosscheck demo).
+	narrateMsg string
+	// selectMsg selects the cell of two agents, by label, and shows the
+	// row agent's brief in the detail panel (crosscheck demo).
+	selectMsg struct{ row, col string }
 )
 
 // New returns a dashboard fed by eng's state updates.
@@ -94,6 +99,18 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			m.ui.message = "land failed: " + msg.err.Error()
 		}
+	case narrateMsg:
+		m.ui.narration = string(msg)
+	case selectMsg:
+		for i, w := range m.st.Worktrees {
+			if w.Label() == msg.row {
+				m.ui.row = i
+			}
+			if w.Label() == msg.col {
+				m.ui.col = i
+			}
+		}
+		m.ui.details, m.ui.help, m.ui.brief = true, false, true
 	case tea.KeyPressMsg:
 		if m.ui.confirm != "" {
 			return m.answer(msg)
@@ -120,7 +137,7 @@ func (m Model) answer(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 
 // key handles the keys in SPEC §4.5 and AC5.2.
 func (m Model) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	m.ui.message = ""
+	m.ui.message, m.ui.brief = "", false
 	switch msg.String() {
 	case "q", "ctrl+c":
 		return m, tea.Quit
@@ -182,12 +199,39 @@ func (m Model) View() tea.View {
 	return v
 }
 
-// Run shows the dashboard until the user quits or ctx ends. Redraws are
-// capped at 10 per second (SPEC §7).
-func Run(ctx context.Context, eng Engine, opts Options) error {
-	_, err := tea.NewProgram(New(ctx, eng, opts), tea.WithContext(ctx), tea.WithFPS(10)).Run()
-	if errors.Is(err, tea.ErrProgramKilled) && ctx.Err() != nil {
+// Dashboard is a dashboard that other code can drive while it runs, as
+// crosscheck demo does.
+type Dashboard struct {
+	ctx context.Context
+	p   *tea.Program
+}
+
+// NewDashboard returns a dashboard fed by eng. Redraws are capped at 10 per
+// second (SPEC §7).
+func NewDashboard(ctx context.Context, eng Engine, opts Options) *Dashboard {
+	return &Dashboard{ctx: ctx, p: tea.NewProgram(New(ctx, eng, opts), tea.WithContext(ctx), tea.WithFPS(10))}
+}
+
+// Run shows the dashboard until the user quits or the context ends.
+func (d *Dashboard) Run() error {
+	_, err := d.p.Run()
+	if errors.Is(err, tea.ErrProgramKilled) && d.ctx.Err() != nil {
 		return nil
 	}
 	return err
+}
+
+// Narrate shows line above the footer.
+func (d *Dashboard) Narrate(line string) { d.p.Send(narrateMsg(line)) }
+
+// Select selects the cell of agents row and col, by branch name, and shows
+// row's latest brief.
+func (d *Dashboard) Select(row, col string) { d.p.Send(selectMsg{row: row, col: col}) }
+
+// Quit ends the dashboard.
+func (d *Dashboard) Quit() { d.p.Quit() }
+
+// Run shows the dashboard until the user quits or ctx ends.
+func Run(ctx context.Context, eng Engine, opts Options) error {
+	return NewDashboard(ctx, eng, opts).Run()
 }
