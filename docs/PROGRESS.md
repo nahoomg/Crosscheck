@@ -196,3 +196,18 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
 - **Open issues:** none.
 - **Usage:** not limited.
 - **Exact next step:** once CI passes on this PR, protect main (`required_status_checks: ci`). After the human merges the PR, tag `v1.0.0` on main, push the tag, and confirm the release has four archives and `checksums.txt`.
+
+### 2026-12-01 — Phase 10: release v1.0.0 — session 5, continued
+- **Done:** at the human's request, merged PR #1 with a merge commit (`7b689f2`), tagged it `v1.0.0` and pushed the tag. The release workflow published https://github.com/nahoomg/Crosscheck/releases/tag/v1.0.0.
+- **Verification:**
+  - Release run `46611554179`: success. CI on `7b689f2`: success.
+  - `gh release view v1.0.0`: `crosscheck_linux_amd64.tar.gz` (3,617,347 B), `crosscheck_linux_arm64.tar.gz` (3,279,005 B), `crosscheck_darwin_amd64.tar.gz` (3,671,800 B), `crosscheck_darwin_arm64.tar.gz` (3,397,708 B) and `checksums.txt`. Not a draft, not a prerelease.
+  - The README one-liner, run verbatim with its lowercase URL in a throwaway `HOME`, installed a binary that prints `crosscheck 1.0.0 (commit 7b689f2, built 2026-12-01T08:56:22Z)`.
+  - The archive matches `checksums.txt`.
+  - `env -i HOME=… PATH=… crosscheck demo --headless` finished the tour, exit 0, in 25.2 s.
+  - `go list -m github.com/nahoomg/crosscheck@latest` through proxy.golang.org resolves `v1.0.0`, so `go install …@latest` works.
+- **Decisions and why:** the clean-machine repeat with the real one-liner ran in a clean `env -i` environment instead of Docker, because Docker needs the human's `sudo`. The Docker run with the local archive passed on 2026-11-30.
+- **Deviations from the spec:** none beyond those already recorded.
+- **Open issues:** none. Every phase of PLAN is done; SPEC §3.2's stretch goals come after v1.0.0.
+- **Usage:** not limited.
+- **Exact next step:** none for v1.0.0. Future work starts from SPEC §3.2.
