@@ -187,3 +187,12 @@ Append one entry per session, newest at the bottom. Keep each entry short and fa
 - **Open issues:** GitHub publishing (sign-in to `gh`, then the human's approval).
 - **Usage:** not limited.
 - **Exact next step:** the human runs `./bin/tools/gh auth login` and approves publishing to `github.com/nahoomg/Crosscheck`. Then push main, run `bin/tools/goreleaser check`, set merge-commit-only and branch protection, rename CHANGELOG's `Unreleased` to `1.0.0`, tag `v1.0.0` and push the tag.
+
+### 2026-11-30 — Phase 10: publishing — session 5, continued
+- **Done:** the human signed in to `gh` as `nahoomg` and approved publishing to the empty public repo `github.com/nahoomg/Crosscheck`. A secret scan of all history was clean. Main, including the 1.0.0 changelog entry (`ba5e737`), was pushed: the one push to main CLAUDE.md allows. The repository now allows merge commits only and deletes branches on merge. `bin/tools/goreleaser check` passes now that `origin` exists.
+- **Verification:** the first CI run (`46493526831`) failed in `test (1.26.x)`: `TestSnapshotIsDeterministic` compared `%aI` output, which the runner's newer git prints as `2000-01-01T00:00:00Z` and git 2.43 as `+00:00`. Lint passed, every other package passed, and the 1.27.x job was cancelled with it. Fixed by comparing `%at`/`%ct` (`946684800`) in `test(gitx): compare snapshot dates as Unix timestamps`; `make check` exits 0.
+- **Decisions and why:** the fix goes through this phase's PR, because main takes no direct pushes after the first. GitHub resolves the lowercase module path `github.com/nahoomg/crosscheck` to the repo, so the repo keeps its capitalized name.
+- **Deviations from the spec:** the repo existed already, so `gh repo create --push` became `git remote add origin` plus the initial push. The changelog is dated 2026-11-30, not 2026-12-08.
+- **Open issues:** none.
+- **Usage:** not limited.
+- **Exact next step:** once CI passes on this PR, protect main (`required_status_checks: ci`). After the human merges the PR, tag `v1.0.0` on main, push the tag, and confirm the release has four archives and `checksums.txt`.

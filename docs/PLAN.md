@@ -44,8 +44,8 @@ Each `feat` commit includes the tests for what it adds.
   - `gh auth status`
   - `jq --version`
   - `make --version`
-- [ ] Create the GitHub repo and push main, using the confirmed name: `gh repo create crosscheck --public --source . --remote origin --push`. *(Deferred: local-only until the human asks, SPEC §11.)*
-- [ ] Allow merge commits only: `gh repo edit --enable-merge-commit --enable-squash-merge=false --enable-rebase-merge=false --delete-branch-on-merge`. *(Deferred, SPEC §11.)*
+- [x] Create the GitHub repo and push main, using the confirmed name: `gh repo create crosscheck --public --source . --remote origin --push`. *(The human created the empty public repo `nahoomg/Crosscheck`; main was pushed to it on 2026-11-30.)*
+- [x] Allow merge commits only: `gh repo edit --enable-merge-commit --enable-squash-merge=false --enable-rebase-merge=false --delete-branch-on-merge`. *(Done 2026-11-30.)*
 - [x] `git switch -c phase-0-scaffold`
 - [x] `go mod init github.com/nahoomg/crosscheck`, then `go mod edit -go=1.26.0`.
 - [x] `cmd/crosscheck/main.go`:
@@ -504,13 +504,13 @@ Each `feat` commit includes the tests for what it adds.
   - `x-thread.md`
   - `linkedin-post.md`
 - [x] `.goreleaser.yaml` and `.github/workflows/release.yml` exactly as in SPEC §9.5. If the human chose Homebrew, add the tap following the current GoReleaser Homebrew docs.
-- [ ] Install GoReleaser (`go install github.com/goreleaser/goreleaser/v2@latest`), then run `goreleaser check` and `goreleaser release --snapshot --clean`. *(Installed `v2.20.3` in `bin/tools/goreleaser` and `goreleaser release --snapshot --clean` succeeded with all 4 archives + `checksums.txt`; `goreleaser check` only fails while the repo has no `origin` remote.)*
+- [x] Install GoReleaser (`go install github.com/goreleaser/goreleaser/v2@latest`), then run `goreleaser check` and `goreleaser release --snapshot --clean`. *(Installed `v2.20.3` in `bin/tools/goreleaser` and `goreleaser release --snapshot --clean` succeeded with all 4 archives + `checksums.txt`; `goreleaser check` passes now that `origin` exists.)*
 - [x] Clean-machine test: *(The human ran it with `sudo docker` on 2026-11-30: `crosscheck demo --headless` from the snapshot archive finished in 25.1 s inside `ubuntu:24.04`; see PROGRESS.)*
   1. `docker run --rm -it -v "$PWD/dist:/dist:ro" ubuntu:24.04 bash`
   2. Install `git` and `ca-certificates`.
   3. `mkdir -p ~/.local/bin && tar -xzf /dist/crosscheck_linux_amd64.tar.gz -C ~/.local/bin crosscheck`
   4. Time `~/.local/bin/crosscheck demo` from the first command.
-- [ ] CHANGELOG: rename `Unreleased` to `1.0.0 - 2026-12-08`.
+- [x] CHANGELOG: rename `Unreleased` to `1.0.0 - 2026-12-08`. *(Dated 2026-11-30, the actual release date.)*
 - [ ] Release, after the human merges this PR and approves (a short follow-up session):
   1. On an up-to-date main: `git tag -a v1.0.0 -m "v1.0.0"` and `git push origin v1.0.0`.
   2. Confirm the workflow publishes four archives and `checksums.txt`.
