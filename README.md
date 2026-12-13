@@ -1,26 +1,47 @@
 # Crosscheck
 
-**Crosscheck runs your project's own check on your coding agents' merged, uncommitted work while they're still working, tells the agents whose branches break each other, and lands branches only when the merge is green.**
+[![CI](https://github.com/nahoomg/crosscheck/actions/workflows/ci.yml/badge.svg)](https://github.com/nahoomg/crosscheck/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/nahoomg/crosscheck)](https://github.com/nahoomg/crosscheck/releases/latest)
+[![Go](https://img.shields.io/github/go-mod/go-version/nahoomg/crosscheck)](go.mod)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+**Continuous integration for parallel coding agents.** Crosscheck merges your agents' uncommitted work in memory, runs your project's own check on the result, and tells the agents whose changes break each other while they're still working. A finished branch lands only when its merge passes.
 
 ![crosscheck demo: two agents' branches merge cleanly in git but fail the build together; the dashboard cell turns red and the affected agent is told why](docs/crosscheck.gif)
 
+## Why
+
 Worktrees keep agents from overwriting each other's files, and that's exactly why integration problems hide until merge time. Agent A renames a function and updates its callers; agent B adds a new call to the old name. git sees no conflict, because they touched different files, yet the merge doesn't build. Crosscheck catches that within seconds, while both agents can still adapt.
 
-## 60-second quickstart
+- **Read-only.** Snapshots go through a temporary index. Your agents' files, indexes and branches are never touched.
+- **Your own check.** It runs the build and tests you already have, on the merged code, in scratch worktrees.
+- **Names the pair.** When everyone's work fails together, it narrows the failure down to the pairs of branches that fail.
+- **Tells the agents.** Briefs reach Claude Code through a hook or MCP, and any other agent through `crosscheck status --json`.
+- **Keeps main green.** `crosscheck land` merges a branch only after that exact merge passes the check.
+- **Local.** One Go binary for Linux and macOS. No network calls, no LLM calls, no account.
 
-Install the binary (Linux and macOS, amd64 and arm64):
+## Install
+
+Crosscheck runs on Linux and macOS, amd64 and arm64, and needs git 2.38 or later.
 
 ```bash
-mkdir -p ~/.local/bin && curl -fsSL https://github.com/nahoomg/crosscheck/releases/latest/download/crosscheck_linux_amd64.tar.gz | tar -xz -C ~/.local/bin crosscheck
+os=$(uname -s | tr '[:upper:]' '[:lower:]')
+arch=$(uname -m | sed -e 's/x86_64/amd64/' -e 's/aarch64/arm64/')
+mkdir -p ~/.local/bin
+curl -fsSL "https://github.com/nahoomg/crosscheck/releases/latest/download/crosscheck_${os}_${arch}.tar.gz" | tar -xz -C ~/.local/bin crosscheck
 ```
 
-Or with Go 1.26 or later:
+Make sure `~/.local/bin` is on your `PATH`. Each release lists SHA-256 checksums in `checksums.txt`.
+
+Or build it with Go 1.26 or later:
 
 ```bash
 go install github.com/nahoomg/crosscheck/cmd/crosscheck@latest
 ```
 
-See it work in a throwaway repository, with nothing but git installed:
+## Quick start
+
+See the whole loop first, in a throwaway repository. It needs nothing but git and takes about 30 seconds:
 
 ```bash
 crosscheck demo
@@ -32,6 +53,18 @@ Then, in your own repository:
 crosscheck init          # writes .crosscheck.toml with a detected check
 crosscheck watch         # the dashboard; leave it running
 crosscheck hooks print   # snippets that connect Claude Code and other agents
+```
+
+Crosscheck treats every worktree of the repository as an agent, except the one where the base branch is checked out. Give each agent its own worktree:
+
+```bash
+git worktree add ../feat-a -b feat-a
+```
+
+When an agent's branch is finished, land it. Add `--dry-run` to see what would happen first:
+
+```bash
+crosscheck land feat-a
 ```
 
 ## How it works
@@ -164,6 +197,16 @@ It offers `crosscheck_status` (the cells involving a worktree) and `crosscheck_b
 
 Hooks always exit 0 and never write to stderr, so Crosscheck can't break an agent's session. Briefs state facts, are at most 2,000 characters, and have ANSI and control characters removed.
 
+## FAQ
+
+**How is this different from CI?** CI checks one branch after it's pushed, usually against main alone. Crosscheck checks your agents' work against each other's, uncommitted changes included, while it's still being written, on your machine. Keep your CI; Crosscheck tells you sooner.
+
+**Does it change my agents' files?** No. It reads each worktree through a temporary index and never writes to a worktree, its index or its branch. Checks run in separate scratch worktrees under `.git/crosscheck/lanes/`. The only branch Crosscheck ever moves is base, and only when you land a branch (`crosscheck land`, or `L` in the dashboard) and its merge passes.
+
+**Does my code leave my machine?** No. Crosscheck makes no network calls and no LLM calls, and its state stays in `.git/crosscheck/`.
+
+**Which agents does it work with?** Any agent that works in its own git worktree. Claude Code gets briefs through a hook and can ask for status over MCP. Codex, Cursor, Gemini CLI and others read `crosscheck status --json`, which the AGENTS.md paragraph from `crosscheck hooks print` asks them to run.
+
 ## Limitations
 
 - **Pairs, not triples.** Attribution assumes that if a set of branches passes, every subset passes too; delta debugging makes the same assumption, and it holds for typical build, type and test breakage. When it doesn't hold, Crosscheck can miss a failing pair, but it never reports a pair it didn't see fail. A failure that needs three or more branches keeps the all-in result red and marks the pairs it can't clear as "fails only when 3 or more branches are merged".
@@ -176,14 +219,16 @@ Hooks always exit 0 and never write to stderr, so Crosscheck can't break an agen
 
 Crosscheck runs exactly two commands from your repository: `check` and `install` from `.crosscheck.toml`. That's the same trust as running `make test` in a repository you cloned, so read the file in repositories you don't trust. It makes no network calls. Its state lives in `.git/crosscheck/` with mode 0700 and files 0600, because check output can contain secrets, and hooks never echo their input back.
 
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
 ## Performance
 
-Measured on an Intel i9-13900H laptop (Linux, Go 1.27.4, git 2.43):
+Measured on an Intel i9-13900H laptop (Linux, Go 1.27.4, git 2.43). Ranges span several runs, some with other programs busy.
 
 | Measure | Target | Measured |
 |---|---|---|
 | Snapshot, 5,000-file repo with a warm index | ≤ 300 ms | 22–68 ms |
-| `merge-tree` per pair, 5,000-file repo | ≤ 150 ms | 2.6–5.9 ms |
+| `merge-tree` per pair, 5,000-file repo | ≤ 150 ms | 2.6–10 ms |
 | Last edit to a red pair cell, 2 agents, `lanes = 1` | ≤ debounce + 3 × check + 1 s | 1.45 s with a 1 s debounce (demo repo) |
 | RSS with 8 agents | ≤ 100 MB | 17 MB (`VmRSS`) |
 | Dashboard redraws | ≤ 10 per second | capped at 10; a state change is drawn within about 100 ms |
@@ -205,7 +250,9 @@ After v1.0.0:
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). The design is in [docs/SPEC.md](docs/SPEC.md) and the decisions behind it in [docs/adr/](docs/adr/).
+Bug reports, ideas and pull requests are welcome. [Open an issue](https://github.com/nahoomg/crosscheck/issues/new/choose), or see [CONTRIBUTING.md](CONTRIBUTING.md) for setup and the checks every change passes. The design is in [docs/SPEC.md](docs/SPEC.md) and the decisions behind it in [docs/adr/](docs/adr/).
+
+If Crosscheck is useful to you, a star helps other people find it.
 
 ## License
 
