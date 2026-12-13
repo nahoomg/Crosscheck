@@ -61,8 +61,8 @@ Each `feat` commit includes the tests for what it adds.
   - CHANGELOG.md: Keep a Changelog, with an `Unreleased` section
   - `.editorconfig`
 - [x] `docs/adr/0002-use-stdlib-flag-for-the-cli.md` from the template.
-- [ ] Push, open the PR, and wait for CI to pass. *(Deferred, SPEC §11.)*
-- [ ] Protect main. CI must have passed once first, so GitHub knows the `ci` check. *(Deferred, SPEC §11.)*
+- [x] Push, open the PR, and wait for CI to pass. *(PR #1, 2026-11-30: CI green on Go 1.26.x and 1.27.x.)*
+- [x] Protect main. CI must have passed once first, so GitHub knows the `ci` check. *(Done 2026-11-30: `ci` required and up to date, admins included, no force pushes or deletions.)*
   ```bash
   gh api -X PUT "repos/{owner}/{repo}/branches/main/protection" --input - <<'EOF'
   {"required_status_checks":{"strict":true,"contexts":["ci"]},"enforce_admins":true,"required_pull_request_reviews":null,"restrictions":null,"allow_force_pushes":false,"allow_deletions":false}
@@ -71,10 +71,10 @@ Each `feat` commit includes the tests for what it adds.
 
 **Acceptance criteria**
 - `make check` exits 0 locally.
-- CI is green on the PR, including the `ci` job. *(Deferred, SPEC §11.)*
+- CI is green on the PR, including the `ci` job. *(Met on PR #1.)*
 - `./bin/crosscheck version` prints `crosscheck dev (commit none, built unknown)`.
 - An unknown subcommand prints usage to stderr and exits 2.
-- main requires the `ci` check, and the repo allows merge commits only. *(Deferred, SPEC §11.)*
+- main requires the `ci` check, and the repo allows merge commits only. *(Met 2026-11-30.)*
 
 **Tests to add:** `TestVersionOutput` and `TestUnknownCommandExits2` in `internal/cli/cli_test.go`.
 
@@ -511,7 +511,7 @@ Each `feat` commit includes the tests for what it adds.
   3. `mkdir -p ~/.local/bin && tar -xzf /dist/crosscheck_linux_amd64.tar.gz -C ~/.local/bin crosscheck`
   4. Time `~/.local/bin/crosscheck demo` from the first command.
 - [x] CHANGELOG: rename `Unreleased` to `1.0.0 - 2026-12-08`. *(Dated 2026-11-30, the actual release date.)*
-- [ ] Release, after the human merges this PR and approves (a short follow-up session):
+- [x] Release, after the human merges this PR and approves (a short follow-up session): *(Released 2026-12-01; the one-liner was repeated in a clean `env -i` environment, not in Docker; see PROGRESS.)*
   1. On an up-to-date main: `git tag -a v1.0.0 -m "v1.0.0"` and `git push origin v1.0.0`.
   2. Confirm the workflow publishes four archives and `checksums.txt`.
   3. Repeat the clean-machine test with the real one-liner from SPEC §10.
