@@ -3,13 +3,14 @@
 #   make build && vhs demo/crosscheck.tape && cp demo/out/crosscheck.gif docs/crosscheck.gif
 #
 # VHS needs ttyd and ffmpeg; see https://github.com/charmbracelet/vhs.
+# The large font keeps the text readable once GitHub scales the GIF down.
 
 Output demo/out/crosscheck.gif
 
 Set Shell "bash"
-Set FontSize 16
-Set Width 1200
-Set Height 700
+Set FontSize 24
+Set Width 1424
+Set Height 600
 Set Padding 16
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 60ms
@@ -25,7 +26,6 @@ Type "crosscheck demo"
 Sleep 600ms
 Enter
 
-# The tour takes about 30 seconds and ends with "Demo finished."
-Sleep 38s
-Type "q"
-Sleep 1.5s
+# The tour takes about 25 seconds and ends with "Demo finished." The
+# recording stops a few seconds later, on the finished dashboard.
+Sleep 29s
