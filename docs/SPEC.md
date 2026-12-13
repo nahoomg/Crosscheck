@@ -689,7 +689,7 @@ internal/demo/                scripted scenario steps and the demo director
 internal/testutil/            temp-repo builders for tests
 internal/e2e/                 end-to-end test (SPEC §12)
 demo/crosscheck.tape          VHS script for the README GIF
-docs/                         SPEC, PLAN, PROGRESS, adr/, launch/, crosscheck.gif
+docs/                         SPEC, PLAN, PROGRESS, adr/, crosscheck.gif
 .github/workflows/            ci.yml, release.yml
 .golangci.yml  .goreleaser.yaml  Makefile  README.md  LICENSE  CONTRIBUTING.md  CHANGELOG.md
 ```
