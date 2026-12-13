@@ -1,0 +1,46 @@
+name: Bug report
+description: Something in Crosscheck doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. For a security problem, don't open an issue; see [SECURITY.md](https://github.com/nahoomg/crosscheck/blob/main/SECURITY.md).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest set of commands that shows the problem. A repository from `crosscheck demo --keep` is a good starting point.
+      placeholder: |
+        1. git worktree add ../feat-a -b feat-a
+        2. crosscheck watch --headless
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Crosscheck version
+      description: The output of `crosscheck version`.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS and git version
+      placeholder: Ubuntu 24.04, git 2.43.0
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output and logs
+      description: Relevant output of `crosscheck status --json`, or lines from `.git/crosscheck/crosscheck.log`. Check output can contain secrets, so read it before you paste it.
+      render: text

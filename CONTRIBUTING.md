@@ -1,6 +1,10 @@
 # Contributing
 
-Thanks for helping with Crosscheck. This page covers setup, the checks every change must pass, and how changes land.
+Thanks for helping with Crosscheck. This page covers bug reports, setup, the checks every change must pass, and how changes land.
+
+## Bugs and ideas
+
+Open an [issue](https://github.com/nahoomg/crosscheck/issues/new/choose) with the bug or feature form. For a bug, include `crosscheck version`, your OS and git version, and the smallest steps that show it. Report security problems privately instead; see [SECURITY.md](SECURITY.md).
 
 ## Setup
 
@@ -42,4 +46,11 @@ Tests use real git in temporary repositories and never touch your own repos or g
 2. Open a pull request. Its description maps each requirement to the test that proves it.
 3. CI must pass. Pull requests are merged with a merge commit; squash and rebase merges are disabled.
 
-Design decisions are recorded in [docs/adr/](docs/adr/). Add one when a change makes a decision that is hard to reverse.
+## Project docs
+
+| File | What it holds |
+|---|---|
+| [docs/SPEC.md](docs/SPEC.md) | The design: behaviour, acceptance criteria and architecture |
+| [docs/adr/](docs/adr/) | Decisions that are hard to reverse, and why. Add one when a change makes such a decision. |
+| [docs/PLAN.md](docs/PLAN.md), [docs/PROGRESS.md](docs/PROGRESS.md) | The phase plan v1.0.0 was built from, and the log of each session |
+| [CLAUDE.md](CLAUDE.md) | Rules for coding agents working in this repository |

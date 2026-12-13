@@ -691,7 +691,8 @@ internal/e2e/                 end-to-end test (SPEC §12)
 demo/crosscheck.tape          VHS script for the README GIF
 docs/                         SPEC, PLAN, PROGRESS, adr/, crosscheck.gif
 .github/workflows/            ci.yml, release.yml
-.golangci.yml  .goreleaser.yaml  Makefile  README.md  LICENSE  CONTRIBUTING.md  CHANGELOG.md
+.github/ISSUE_TEMPLATE/       bug and feature forms; pull_request_template.md beside it
+.golangci.yml  .goreleaser.yaml  Makefile  README.md  LICENSE  CONTRIBUTING.md  CHANGELOG.md  SECURITY.md
 ```
 
 ## 9. Quality system
